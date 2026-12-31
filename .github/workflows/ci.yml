@@ -44,6 +44,8 @@ jobs:
   ring:
     name: Does it really ring?
     needs: unit
+    # A lint or test failure must not hide whether the alarm rings.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
