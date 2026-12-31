@@ -9,18 +9,17 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.unit.dp
-import kotlin.random.Random
-
-private class Star(val x: Float, val y: Float, val radius: Float, val alpha: Float)
+import com.devakhi.app.core.Sky
+import com.devakhi.app.core.Store
+import com.devakhi.app.core.Weather
 
 /**
  * The sky behind a screen. [progress] 0 is deep night with stars, 1 is sunrise.
@@ -34,18 +33,10 @@ fun SunriseBackground(
 ) {
     val sky = Dv.colors
     val p by animateFloatAsState(progress.coerceIn(0f, 1f), tween(1200), label = "sunrise")
-    // A fixed seed: the sky must not reshuffle on every visit.
-    val stars = remember {
-        val random = Random(7)
-        List(56) {
-            Star(
-                random.nextFloat(),
-                random.nextFloat() * 0.55f,
-                0.5f + random.nextFloat() * 0.9f,
-                0.25f + random.nextFloat() * 0.6f,
-            )
-        }
-    }
+    val state by Store.state.collectAsState()
+    val settings = state.settings
+    val weather = if (settings.weather && settings.weatherCode >= 0) Weather.sky(settings.weatherCode) else Sky.CLEAR
+    val day = !LocalDarkTheme.current
     Box(
         modifier
             .fillMaxSize()
@@ -65,18 +56,10 @@ fun SunriseBackground(
                 onDrawBehind {
                     drawRect(base)
                     drawRect(glow)
-                    val fade = 1f - p
-                    stars.forEach {
-                        drawCircle(
-                            sky.star,
-                            radius = it.radius.dp.toPx(),
-                            center = Offset(it.x * size.width, it.y * size.height),
-                            alpha = it.alpha * fade,
-                        )
-                    }
                 }
             },
     ) {
+        WeatherSky(weather, day, sky.star, fade = 1f - p, Modifier.fillMaxSize())
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
             content()
         }

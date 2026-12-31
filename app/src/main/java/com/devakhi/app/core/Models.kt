@@ -149,6 +149,14 @@ data class Settings(
     val brighten: Boolean = true,
     /** A line to start the day with on the good-morning screen. */
     val quotes: Boolean = true,
+    /** Draw the sky after the weather of [city]; needs the internet. */
+    val weather: Boolean = false,
+    val city: String = "",
+    val latitude: Double = 0.0,
+    val longitude: Double = 0.0,
+    /** WMO code of the last fetched weather, -1 if none. */
+    val weatherCode: Int = -1,
+    val weatherAt: Long = 0,
 )
 
 @Serializable

@@ -151,11 +151,13 @@ fun SettingsScreen(onOpenHealth: () -> Unit) {
                 )
             }
 
+            WeatherSection(settings, ::change)
+
             BackupSection()
 
             SectionCard("د وخی!") {
                 SupportNote("«د وخی!» به اصفهانی یعنی پاشو دیگه!")
-                SupportNote("زنگ‌ها و سابقه‌ات فقط روی همین گوشی می‌مونه. برنامه اصلاً اجازهٔ اینترنت نداره.")
+                SupportNote("زنگ‌ها و سابقه‌ات فقط روی همین گوشی می‌مونه. اینترنت فقط برای «آسمون زنده» استفاده می‌شه و اگه خاموش باشه هیچ‌چی فرستاده نمی‌شه.")
                 SupportNote("نسخهٔ ${Fa.digits(BuildConfig.VERSION_NAME)}")
             }
         }

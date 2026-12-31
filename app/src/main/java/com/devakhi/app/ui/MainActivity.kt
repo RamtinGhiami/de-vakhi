@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import com.devakhi.app.core.Alarm
 import com.devakhi.app.core.AppState
 import com.devakhi.app.core.Phase
@@ -90,6 +91,11 @@ private enum class MainTab(val title: String, val icon: ImageVector) {
 private fun MainContent(state: AppState) {
     val context = LocalContext.current
     val phase = state.session?.phase
+    val weatherScope = rememberCoroutineScope()
+    LifecycleResumeEffect(state.settings.weather) {
+        weatherScope.launch { refreshWeather() }
+        onPauseOrDispose { }
+    }
     LifecycleResumeEffect(phase) {
         if (phase == Phase.RINGING || phase == Phase.CHECK_ASK) {
             context.startActivity(RingActivity.intent(context))
