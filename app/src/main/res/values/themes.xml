@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DeVakhi" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0E1022</item>
+        <item name="android:colorBackground">#0E1022</item>
+    </style>
+</resources>

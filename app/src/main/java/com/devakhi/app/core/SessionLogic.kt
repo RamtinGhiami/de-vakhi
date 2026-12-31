@@ -1,0 +1,159 @@
+package com.devakhi.app.core
+
+import java.time.ZoneId
+import kotlin.random.Random
+
+/** Pure transitions of [AppState]. The engine persists the result and applies the side effects. */
+object SessionLogic {
+    const val MINUTE = 60_000L
+    /** An alarm that was due this recently still rings after a reboot; older ones count as missed. */
+    const val LATE_WINDOW = 30 * MINUTE
+    const val CHECK_ANSWER_WINDOW = 100_000L
+    private const val HISTORY_LIMIT = 400
+
+    fun startSession(state: AppState, alarm: Alarm, now: Long, test: Boolean = false): AppState {
+        val current = state.session
+        if (current != null && !current.test) {
+            if (test) return state
+            if (current.phase == Phase.RINGING) {
+                if (current.alarm.id == alarm.id || state.queue.any { it.id == alarm.id }) return state
+                return state.copy(queue = state.queue + alarm)
+            }
+        }
+        val chosen = if (alarm.randomMission && alarm.missions.size > 1) {
+            listOf(alarm.missions[Random(now).nextInt(alarm.missions.size)])
+        } else {
+            alarm.missions
+        }
+        // A new alarm during a snooze takes over, but the unfinished missions stay due.
+        val unfinished = current?.takeIf { !it.test && it.phase == Phase.SNOOZED }
+        val owed = unfinished?.missions?.drop(unfinished.missionIndex).orEmpty()
+        val session = RingSession(
+            alarm = alarm,
+            missions = (owed + chosen).distinctBy { it.type },
+            startedAt = now,
+            snoozesUsed = unfinished?.snoozesUsed ?: 0,
+            test = test,
+        )
+        return state.copy(session = session)
+    }
+
+    fun missionDone(state: AppState, now: Long): AppState {
+        val s = state.session?.takeIf { it.phase == Phase.RINGING } ?: return state
+        val next = s.missionIndex + 1
+        if (next < s.missions.size) return state.copy(session = s.copy(missionIndex = next))
+        if (s.alarm.wakeCheckMinutes > 0 && !s.test && state.queue.isEmpty()) {
+            return state.copy(
+                session = s.copy(
+                    phase = Phase.CHECK_WAIT,
+                    missionIndex = next,
+                    nextAt = now + s.alarm.wakeCheckMinutes * MINUTE,
+                ),
+            )
+        }
+        return finish(state, Outcome.AWAKE, now)
+    }
+
+    fun snooze(state: AppState, now: Long): AppState {
+        val s = state.session?.takeIf { it.phase == Phase.RINGING && it.canSnooze } ?: return state
+        // Another alarm is already waiting, so there is nothing to sleep through.
+        if (state.queue.isNotEmpty()) return finish(state, Outcome.AWAKE, now)
+        return state.copy(
+            session = s.copy(
+                phase = Phase.SNOOZED,
+                snoozesUsed = s.snoozesUsed + 1,
+                nextAt = now + s.alarm.snooze.minutesFor(s.snoozesUsed) * MINUTE,
+            ),
+        )
+    }
+
+    /** Leave a snooze early, to get the missions over with. */
+    fun endSnooze(state: AppState, now: Long): AppState {
+        val s = state.session?.takeIf { it.phase == Phase.SNOOZED } ?: return state
+        return ringAgain(state, s, now)
+    }
+
+    fun confirmAwake(state: AppState, now: Long): AppState {
+        state.session?.takeIf { it.phase == Phase.CHECK_ASK } ?: return state
+        return finish(state, Outcome.AWAKE, now)
+    }
+
+    fun emergencyExit(state: AppState, now: Long): AppState = finish(state, Outcome.EMERGENCY, now)
+
+    /** Moves the session on if its time has come; safe to call early or more than once. */
+    fun tick(state: AppState, now: Long): AppState {
+        val s = state.session ?: return state
+        if (s.phase == Phase.RINGING) {
+            val limit = if (s.test) 5 else state.settings.autoStopMinutes
+            return if (now - s.ringingSince >= limit * MINUTE) finish(state, Outcome.MISSED, now) else state
+        }
+        if (now < s.nextAt) return state
+        // The phone was off for a long time; ringing now would make no sense.
+        if (now - s.nextAt > LATE_WINDOW) return finish(state, Outcome.MISSED, now)
+        return when (s.phase) {
+            Phase.CHECK_WAIT -> state.copy(
+                session = s.copy(phase = Phase.CHECK_ASK, nextAt = now + CHECK_ANSWER_WINDOW),
+            )
+            else -> ringAgain(state, s, now)
+        }
+    }
+
+    private fun ringAgain(state: AppState, s: RingSession, now: Long) = state.copy(
+        session = s.copy(
+            phase = Phase.RINGING,
+            ringingSince = now,
+            missionIndex = if (s.phase == Phase.SNOOZED) s.missionIndex else 0,
+            seed = now,
+            nextAt = 0,
+        ),
+    )
+
+    private fun finish(state: AppState, outcome: Outcome, now: Long): AppState {
+        val s = state.session ?: return state
+        val history = if (s.test) {
+            state.history
+        } else {
+            val entry = HistoryEntry(
+                s.alarm.label, s.startedAt, now, outcome, s.snoozesUsed, s.missions.map { it.type },
+            )
+            (state.history + entry).takeLast(HISTORY_LIMIT)
+        }
+        val done = state.copy(session = null, history = history)
+        val waiting = state.queue.firstOrNull() ?: return done
+        return startSession(done.copy(queue = state.queue.drop(1)), waiting, now)
+    }
+
+    data class Reconciled(val state: AppState, val missed: List<Alarm>)
+
+    /**
+     * Brings every alarm's [Alarm.armedAt] up to date and starts what is due. Runs when an alarm
+     * fires and after a reboot, an update, or a clock change.
+     */
+    fun reconcile(state: AppState, now: Long, zone: ZoneId): Reconciled {
+        val due = mutableListOf<Alarm>()
+        val missed = mutableListOf<Alarm>()
+        val alarms = state.alarms.map { alarm ->
+            if (!alarm.enabled) return@map alarm.copy(armedAt = 0)
+            if (alarm.armedAt in 1..now) {
+                if (now - alarm.armedAt <= LATE_WINDOW) due += alarm else missed += alarm
+                if (alarm.days.isEmpty()) return@map alarm.copy(enabled = false, armedAt = 0)
+            }
+            alarm.copy(armedAt = NextRing.of(alarm, now, zone) ?: 0)
+        }
+        var next = state.copy(
+            alarms = alarms,
+            history = (
+                state.history + missed.map { HistoryEntry(it.label, it.armedAt, now, Outcome.MISSED) }
+                ).takeLast(HISTORY_LIMIT),
+        )
+        next = tick(next, now)
+        due.sortedBy { it.armedAt }.forEach { next = startSession(next, it, now) }
+        if (next.pendingTest != null && next.pendingTestAt <= now) {
+            val test = next.pendingTest!!
+            val fresh = now - next.pendingTestAt < MINUTE
+            next = next.copy(pendingTest = null, pendingTestAt = 0)
+            if (fresh) next = startSession(next, test, now, test = true)
+        }
+        return Reconciled(next, missed)
+    }
+}
