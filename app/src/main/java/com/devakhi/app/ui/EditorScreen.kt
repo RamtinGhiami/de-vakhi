@@ -131,10 +131,30 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
             openAppSettings(context)
         }
     }
+    var disclosure by rememberSaveable { mutableStateOf<String?>(null) }
+    var repeatRequest by rememberSaveable { mutableStateOf(false) }
     fun ask(name: String, again: Boolean) {
+        disclosure = name
+        repeatRequest = again
+    }
+    fun requestPermission(name: String, again: Boolean) {
         asked = name
         mayBeBlocked = again && activity?.shouldShowRequestPermissionRationale(name) == false
         permission.launch(name)
+    }
+    disclosure?.let { name ->
+        val camera = name == Manifest.permission.CAMERA
+        ConfirmDialog(
+            title = if (camera) localText("استفاده از دوربین", "Camera access") else localText("شمارش قدم", "Step detection"),
+            text = if (camera) localText(
+                "برای اسکن بارکد، تطبیق عکس یا شمارش حرکت، تصویر روی دستگاه پردازش می‌شود. عکس مرجع و بارکد ذخیره می‌شوند. ویدیو ذخیره نمی‌شود. ML Kit ممکن است اطلاعات فنی و آمار استفاده را برای Google بفرستد.",
+                "Camera missions process images on your device. Reference photos and barcodes are saved. No video is stored. ML Kit may send diagnostics and usage metrics to Google.",
+            ) else localText("برای شمارش قدم‌های مأموریت از حسگر فعالیت بدنی استفاده می‌شود. دادهٔ حسگر به سرور ارسال نمی‌شود.", "Physical activity access counts steps during the mission. Sensor data stays local."),
+            confirm = localText("ادامه", "Continue"),
+            dismiss = localText("فعلاً نه", "Not now"),
+            onConfirm = { disclosure = null; requestPermission(name, repeatRequest) },
+            onDismiss = { disclosure = null },
+        )
     }
     fun add(type: MissionType) {
         picking = false

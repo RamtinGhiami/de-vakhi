@@ -182,6 +182,7 @@ private fun JoinCard() {
         summary = localText("نام مستعار، رنگ پروفایل، زمان زنگ‌های موفق این هفته، تعداد تعویق‌ها و سطح مأموریت‌ها به سرور ارسال می‌شوند. ", "Your nickname, avatar color, successful alarm times this week, snooze counts and mission levels are sent to the server. ") +
             localText("نام، امتیاز و آمار بیداری عمومی است.", "Your nickname, score and wake statistics are public."),
     ) {
+        PrivacyButton()
         OutlinedTextField(
             name,
             { name = it.take(20) },
@@ -193,7 +194,7 @@ private fun JoinCard() {
             Text(localText("نام مستعار باید ۲ تا ۲۰ نویسه باشد. اتصال اینترنت را بررسی کنید.", "Use 2–20 characters and check your connection."), color = MaterialTheme.colorScheme.error)
         }
         PrimaryButton(
-            localText("عضویت در جدول", "Join leaderboard"),
+            localText("موافقم و عضو می‌شوم", "Agree and join"),
             onClick = {
                 busy = true
                 failed = false
