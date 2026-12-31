@@ -22,4 +22,11 @@ object Boards {
         val side = side(difficulty)
         return (1..side * side).shuffled(random)
     }
+
+    /** How many colours the sequence mission shows. */
+    fun sequenceLength(difficulty: Int): Int = difficulty.coerceIn(1, 3) * 2 + 2
+
+    /** Colours 0..3, repeats allowed. */
+    fun sequence(difficulty: Int, random: Random): List<Int> =
+        List(sequenceLength(difficulty)) { random.nextInt(4) }
 }

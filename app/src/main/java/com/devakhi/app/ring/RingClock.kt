@@ -9,7 +9,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.TextUnit
 import com.devakhi.app.core.Fa
+import com.devakhi.app.ui.design.BigTime
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -37,9 +39,10 @@ private fun countdownText(millis: Long): String {
 // These two tick on their own, so that the rest of the screen does not recompose every second.
 
 @Composable
-internal fun LiveClock(modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.displayLarge) {
+internal fun LiveClock(size: TextUnit, modifier: Modifier = Modifier) {
     val now by rememberNow()
-    NumeralText(clockText(now), style, modifier)
+    val time = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+    BigTime(time.hour, time.minute, modifier, size = size)
 }
 
 @Composable

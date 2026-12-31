@@ -1,9 +1,7 @@
 package com.devakhi.app.ui
 
-import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,7 +23,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,7 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -45,6 +42,9 @@ import com.devakhi.app.core.Phase
 import com.devakhi.app.core.Store
 import com.devakhi.app.engine.Engine
 import com.devakhi.app.ring.RingActivity
+import com.devakhi.app.ui.design.AppSystemBars
+import com.devakhi.app.ui.design.Dv
+import com.devakhi.app.ui.design.SunriseBackground
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,12 +54,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state by Store.state.collectAsStateWithLifecycle()
             DeVakhiTheme(state.settings.theme) {
-                val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-                // The app's theme may differ from the phone's, and the bar icons have to follow the app.
-                LaunchedEffect(dark) {
-                    val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-                    enableEdgeToEdge(bars, bars)
-                }
+                AppSystemBars()
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     MainContent(state)
                 }
@@ -137,9 +132,12 @@ private fun MainContent(state: AppState) {
 
 @Composable
 private fun MainTabs(selected: MainTab, onTab: (MainTab) -> Unit, content: @Composable () -> Unit) {
+    SunriseBackground(progress = 0f) {
     Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+            NavigationBar(containerColor = Dv.colors.glass) {
                 MainTab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = tab == selected,
@@ -152,5 +150,6 @@ private fun MainTabs(selected: MainTab, onTab: (MainTab) -> Unit, content: @Comp
         },
     ) { inner ->
         Box(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner)) { content() }
+    }
     }
 }

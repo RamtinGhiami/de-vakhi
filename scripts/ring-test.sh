@@ -110,6 +110,8 @@ arm() {
   # The app keeps its state in memory, so it has to be stopped before the files change.
   # Never after that: a force stop also deletes the scheduled alarms.
   sh_ am force-stop $PKG
+  # The alarm manager hears of the stop a little later and would drop an alarm set too early.
+  sleep 10
   cat >"$OUT/state.json" <<JSON
 {"alarms":[{"id":1,"hour":$h,"minute":$m,"days":[],"enabled":true,"label":"ring-test",
 "missions":[{"type":"MATH","difficulty":1,"count":3}],"sound":"sunrise","volume":80,

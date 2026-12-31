@@ -5,10 +5,13 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.devakhi.app.core.Alarm
 import com.devakhi.app.core.AppState
+import com.devakhi.app.core.Backup
 import com.devakhi.app.core.NextRing
 import com.devakhi.app.core.Phase
 import com.devakhi.app.core.SessionLogic
+import com.devakhi.app.core.Settings
 import com.devakhi.app.core.Store
+import com.devakhi.app.widget.Widgets
 import java.time.ZoneId
 
 /**
@@ -56,6 +59,20 @@ object Engine {
 
     fun undoSkip(context: Context, id: Int) = edit(context, id) { it.copy(skipUntil = 0, armedAt = 0) }
 
+    /** No alarm rings before [until]; 0 ends the pause. */
+    fun pause(context: Context, until: Long) = change(context) { it.copy(settings = it.settings.copy(pauseUntil = until)) }
+
+    /** Changes settings that the schedule depends on. */
+    fun settings(context: Context, change: (Settings) -> Settings) =
+        change(context) { it.copy(settings = change(it.settings)) }
+
+    /** Replaces alarms, settings and history with those of a backup. False if the text is not one. */
+    fun restore(context: Context, text: String): Boolean {
+        var done = false
+        change(context) { state -> Backup.restore(text, state)?.also { done = true } ?: state }
+        return done
+    }
+
     /** Rings [alarm] once in [delayMillis], through the same path as a real alarm. */
     fun test(context: Context, alarm: Alarm, delayMillis: Long = 10_000) = change(context) {
         it.copy(pendingTest = alarm, pendingTestAt = System.currentTimeMillis() + delayMillis)
@@ -76,6 +93,9 @@ object Engine {
 
     /** The user is working on a mission; the sound is turned down for a moment. */
     fun missionActivity() = RingPlayer.duck()
+
+    /** A motion mission is running: the vibration motor would shake the sensors. Repeat every second. */
+    fun motionSensing() = RingPlayer.holdMotor()
 
     // endregion
 
@@ -105,9 +125,12 @@ object Engine {
 
     private fun applyToSystem(context: Context, before: AppState, after: AppState) {
         AlarmScheduler.scheduleAll(context, after)
+        NoticeScheduler.schedule(context, after)
+        Widgets.update(context)
         val session = after.session
         if (session?.phase == Phase.RINGING) {
             Notifications.cancelSession(context)
+            Notifications.cancelNotices(context)
             startRinging(context)
         } else {
             RingPlayer.stop(context)

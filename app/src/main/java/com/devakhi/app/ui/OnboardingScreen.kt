@@ -3,6 +3,7 @@ package com.devakhi.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,17 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +39,10 @@ import androidx.compose.ui.unit.dp
 import com.devakhi.app.core.Fa
 import com.devakhi.app.core.MissionType
 import com.devakhi.app.missions.iconRes
+import com.devakhi.app.ui.design.GlassCard
+import com.devakhi.app.ui.design.PrimaryButton
+import com.devakhi.app.ui.design.SettingRow
+import com.devakhi.app.ui.design.SunriseBackground
 
 private const val PAGES = 3
 
@@ -50,7 +51,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     val last = page == PAGES - 1
     BackHandler(enabled = page > 0) { page-- }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    // The sun comes up as the pages go by.
+    SunriseBackground(page / (PAGES - 1f)) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -79,11 +81,11 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Button(
+            PrimaryButton(
+                if (last) "بریم سراغ زنگ‌ها" else "بعدی",
                 { if (last) onDone() else page++ },
-                Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shape = MaterialTheme.shapes.large,
-            ) { Text(if (last) "بریم سراغ زنگ‌ها" else "بعدی") }
+                Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -110,12 +112,8 @@ private fun Welcome() {
 
 @Composable
 private fun Point(icon: Painter, title: String, detail: String) {
-    Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Icon(icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.secondary)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            SupportNote(detail)
-        }
+    GlassCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+        SettingRow(title = title, summary = detail, icon = icon)
     }
 }
 

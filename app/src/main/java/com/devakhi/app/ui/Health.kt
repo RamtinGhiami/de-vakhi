@@ -178,7 +178,7 @@ object Health {
         Maker.XIAOMI -> listOf(
             HealthGuide(
                 "اجرای خودکار (Autostart)",
-                "«د وخی» رو توی فهرست پیدا کن و روشنش کن.",
+                "«د وخی!» رو توی فهرست پیدا کن و روشنش کن.",
                 listOf(
                     screen("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
                 ),
@@ -195,7 +195,7 @@ object Health {
         Maker.HUAWEI -> listOf(
             HealthGuide(
                 "راه‌اندازی برنامه (App launch)",
-                "«د وخی» رو از حالت خودکار دربیار و هر سه گزینهٔ دستی رو روشن کن.",
+                "«د وخی!» رو از حالت خودکار دربیار و هر سه گزینهٔ دستی رو روشن کن.",
                 listOf(
                     screen("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
                     screen("com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
@@ -206,7 +206,7 @@ object Health {
         Maker.SAMSUNG -> listOf(
             HealthGuide(
                 "برنامه‌های در حال خواب",
-                "توی بخش باتری، «محدودیت‌های استفاده در پس‌زمینه» رو باز کن و «د وخی» رو به «برنامه‌هایی که هرگز نمی‌خوابند» اضافه کن.",
+                "توی بخش باتری، «محدودیت‌های استفاده در پس‌زمینه» رو باز کن و «د وخی!» رو به «برنامه‌هایی که هرگز نمی‌خوابند» اضافه کن.",
                 listOf(
                     screen("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
                     screen("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"),
@@ -216,7 +216,7 @@ object Health {
         Maker.OPPO -> listOf(
             HealthGuide(
                 "اجرای خودکار (Auto launch)",
-                "اجرای خودکار و فعالیت در پس‌زمینه رو برای «د وخی» روشن کن.",
+                "اجرای خودکار و فعالیت در پس‌زمینه رو برای «د وخی!» روشن کن.",
                 listOf(
                     screen("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
                     screen("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
@@ -228,7 +228,7 @@ object Health {
         Maker.VIVO -> listOf(
             HealthGuide(
                 "اجرا در پس‌زمینه (Autostart)",
-                "«د وخی» رو توی فهرست پیدا کن و روشنش کن.",
+                "«د وخی!» رو توی فهرست پیدا کن و روشنش کن.",
                 listOf(
                     screen("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
                     screen("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"),

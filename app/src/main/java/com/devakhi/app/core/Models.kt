@@ -2,9 +2,9 @@ package com.devakhi.app.core
 
 import kotlinx.serialization.Serializable
 
-enum class MissionType { MATH, MEMORY, ORDER, TYPING, STEPS, SHAKE, SQUAT, BARCODE }
+enum class MissionType { MATH, MEMORY, ORDER, TYPING, STEPS, SHAKE, SQUAT, BARCODE, SEQUENCE, LIGHT, PHOTO }
 
-/** 1 = easy, 2 = medium, 3 = hard. */
+/** 1 = easy, 2 = medium, 3 = hard (for MATH: "legendary"). */
 @Serializable
 data class MissionConfig(
     val type: MissionType,
@@ -13,6 +13,8 @@ data class MissionConfig(
     val count: Int = type.defaultCount,
     /** BARCODE only: the exact text of the registered code. */
     val barcode: String? = null,
+    /** PHOTO only: the reference picture, a file name inside [Store.photosDir]. */
+    val photo: String? = null,
 )
 
 val MissionType.defaultCount: Int
@@ -25,6 +27,9 @@ val MissionType.defaultCount: Int
         MissionType.SHAKE -> 40
         MissionType.SQUAT -> 10
         MissionType.BARCODE -> 1
+        MissionType.SEQUENCE -> 2
+        MissionType.LIGHT -> 5
+        MissionType.PHOTO -> 1
     }
 
 val MissionType.countRange: IntRange
@@ -36,6 +41,9 @@ val MissionType.countRange: IntRange
         MissionType.SHAKE -> 10..300
         MissionType.SQUAT -> 3..50
         MissionType.BARCODE -> 1..1
+        MissionType.SEQUENCE -> 1..5
+        MissionType.LIGHT -> 3..15
+        MissionType.PHOTO -> 1..1
     }
 
 @Serializable
@@ -78,6 +86,10 @@ data class Alarm(
     val wakeCheckMinutes: Int = 0,
     /** Occurrences up to and including this time are skipped (epoch millis). */
     val skipUntil: Long = 0,
+    /** For an alarm without [days]: ring on this day (yyyy-MM-dd) instead of the next possible one. */
+    val date: String? = null,
+    /** Shown large on the ring screen, for example «امتحان داری!». */
+    val message: String = "",
     /** The occurrence that is scheduled right now (epoch millis), 0 if none. Owned by the engine. */
     val armedAt: Long = 0,
 )
@@ -122,8 +134,21 @@ enum class ThemeMode { DARK, LIGHT, SYSTEM }
 @Serializable
 data class Settings(
     val theme: ThemeMode = ThemeMode.DARK,
-    val autoStopMinutes: Int = 60,
+    /** 0: ring until the missions are done (see [SessionLogic.NEVER_LIMIT]). */
+    val autoStopMinutes: Int = 0,
     val onboarded: Boolean = false,
+    /** Offer a way to end a ringing alarm without its missions. */
+    val emergencyExit: Boolean = false,
+    /** No alarm rings before this time (epoch millis). */
+    val pauseUntil: Long = 0,
+    val bedtimeReminder: Boolean = false,
+    val sleepHours: Int = 8,
+    /** Announce the next alarm this many minutes ahead; 0 turns it off. */
+    val upcomingMinutes: Int = 0,
+    /** Raise the screen brightness slowly while ringing. */
+    val brighten: Boolean = true,
+    /** A line to start the day with on the good-morning screen. */
+    val quotes: Boolean = true,
 )
 
 @Serializable

@@ -20,6 +20,7 @@ class SessionLogicTest {
     private val alarm = Alarm(id = 1, hour = 7, minute = 0, missions = listOf(math, steps))
 
     private fun ringing(a: Alarm = alarm) = SessionLogic.startSession(AppState(), a, t0)
+    private fun hourly() = ringing().let { it.copy(settings = it.settings.copy(autoStopMinutes = 60)) }
     private fun reconcile(s: AppState, now: Long) = SessionLogic.reconcile(s, now, zone)
     private val AppState.s get() = session!!
 
@@ -73,8 +74,8 @@ class SessionLogicTest {
     }
 
     @Test fun ringingStopsByItselfInTheEnd() {
-        assertNotNull(SessionLogic.tick(ringing(), t0 + 59 * min).session)
-        assertEquals(Outcome.MISSED, SessionLogic.tick(ringing(), t0 + 60 * min).history.single().outcome)
+        assertNotNull(SessionLogic.tick(hourly(), t0 + 59 * min).session)
+        assertEquals(Outcome.MISSED, SessionLogic.tick(hourly(), t0 + 60 * min).history.single().outcome)
     }
 
     @Test fun secondAlarmWaitsForTheFirst() {
@@ -123,14 +124,14 @@ class SessionLogicTest {
     }
 
     @Test fun staleQueuedAlarmDoesNotRingHoursLater() {
-        val queued = SessionLogic.startSession(ringing(), alarm.copy(id = 2, armedAt = t0 + min), t0 + min)
+        val queued = SessionLogic.startSession(hourly(), alarm.copy(id = 2, armedAt = t0 + min), t0 + min)
         val state = SessionLogic.tick(queued, t0 + 8 * 60 * min)
         assertNull(state.session)
         assertEquals(listOf(Outcome.MISSED, Outcome.MISSED), state.history.map { it.outcome })
     }
 
     @Test fun queuedAlarmStillRingsAfterTheAutomaticStop() {
-        val queued = SessionLogic.startSession(ringing(), alarm.copy(id = 2, armedAt = t0 + min), t0 + min)
+        val queued = SessionLogic.startSession(hourly(), alarm.copy(id = 2, armedAt = t0 + min), t0 + min)
         assertEquals(2, SessionLogic.tick(queued, t0 + 60 * min).s.alarm.id)
     }
 

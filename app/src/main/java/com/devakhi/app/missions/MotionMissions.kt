@@ -4,8 +4,10 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,9 +17,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import com.devakhi.app.core.MissionConfig
+import kotlinx.coroutines.delay
 
 @Composable
-internal fun StepsMission(config: MissionConfig, scope: MissionScope, room: Dp, onBroken: () -> Unit) {
+internal fun StepsMission(
+    config: MissionConfig,
+    scope: MissionScope,
+    room: Dp,
+    onBroken: () -> Unit,
+    onSilent: (Boolean) -> Unit,
+) {
+    val pulse = rememberPulse(scope, onSilent)
     val context = LocalContext.current
     var stepSensor by remember { mutableStateOf(MissionSupport.stepSensor(context)) }
     val detector = remember(stepSensor) { StepDetector(hardware = stepSensor != null) }
@@ -33,6 +43,7 @@ internal fun StepsMission(config: MissionConfig, scope: MissionScope, room: Dp, 
     }
 
     SensorListener(accelerometer(), onBroken) { event ->
+        pulse.hit()
         detector.add(event.timestamp, event.values[0], event.values[1], event.values[2])
         update()
     }
@@ -56,11 +67,19 @@ internal fun StepsMission(config: MissionConfig, scope: MissionScope, room: Dp, 
 }
 
 @Composable
-internal fun ShakeMission(config: MissionConfig, scope: MissionScope, room: Dp, onBroken: () -> Unit) {
+internal fun ShakeMission(
+    config: MissionConfig,
+    scope: MissionScope,
+    room: Dp,
+    onBroken: () -> Unit,
+    onSilent: (Boolean) -> Unit,
+) {
+    val pulse = rememberPulse(scope, onSilent)
     val counter = remember { ShakeCounter(config.difficulty) }
     var shakes by remember { mutableIntStateOf(0) }
 
     SensorListener(accelerometer(), onBroken) { event ->
+        pulse.hit()
         counter.add(event.timestamp, event.values[0], event.values[1], event.values[2])
         if (counter.shakes > shakes) {
             shakes = counter.shakes
@@ -74,11 +93,19 @@ internal fun ShakeMission(config: MissionConfig, scope: MissionScope, room: Dp, 
 }
 
 @Composable
-internal fun SquatMission(config: MissionConfig, scope: MissionScope, room: Dp, onBroken: () -> Unit) {
+internal fun SquatMission(
+    config: MissionConfig,
+    scope: MissionScope,
+    room: Dp,
+    onBroken: () -> Unit,
+    onSilent: (Boolean) -> Unit,
+) {
+    val pulse = rememberPulse(scope, onSilent)
     val counter = remember { SquatCounter() }
     var squats by remember { mutableIntStateOf(0) }
 
     SensorListener(accelerometer(), onBroken) { event ->
+        pulse.hit()
         counter.add(event.timestamp, event.values[0], event.values[1], event.values[2])
         if (counter.squats > squats) {
             squats = counter.squats
@@ -91,6 +118,36 @@ internal fun SquatMission(config: MissionConfig, scope: MissionScope, room: Dp, 
     Hint(if (squats == 0) "گوشی رو بچسبون به سینه‌ت، بشین و پاشو" else "عالیه، کامل بشین و کامل پاشو")
 }
 
+/** When the accelerometer last spoke. Not Compose state: it changes a hundred times a second. */
+private class Pulse {
+    var last = 0L
+
+    fun hit() {
+        last = SystemClock.elapsedRealtime()
+    }
+}
+
+/**
+ * Keeps the vibration off while samples arrive, and reports through [onSilent] whether none has
+ * arrived for ten seconds, which is the only reason to offer a way around a motion mission.
+ */
+@Composable
+private fun rememberPulse(scope: MissionScope, onSilent: (Boolean) -> Unit): Pulse {
+    val pulse = remember { Pulse() }
+    val current by rememberUpdatedState(scope)
+    val silent by rememberUpdatedState(onSilent)
+    LaunchedEffect(Unit) {
+        val start = SystemClock.elapsedRealtime()
+        while (true) {
+            delay(1000)
+            val now = SystemClock.elapsedRealtime()
+            if (pulse.last > 0 && now - pulse.last < 1500) current.onMotion()
+            silent(now - maxOf(pulse.last, start) >= 10_000)
+        }
+    }
+    return pulse
+}
+
 @Composable
 private fun accelerometer(): Sensor? {
     val context = LocalContext.current
@@ -99,7 +156,7 @@ private fun accelerometer(): Sensor? {
 
 /** Listens while it is on the screen. [onBroken] is called if the phone refuses the sensor. */
 @Composable
-private fun SensorListener(sensor: Sensor?, onBroken: () -> Unit, onEvent: (SensorEvent) -> Unit) {
+internal fun SensorListener(sensor: Sensor?, onBroken: () -> Unit, onEvent: (SensorEvent) -> Unit) {
     val context = LocalContext.current
     val broken by rememberUpdatedState(onBroken)
     val receive by rememberUpdatedState(onEvent)

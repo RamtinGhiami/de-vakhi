@@ -37,6 +37,9 @@ object Store {
     /** Copies of the user's own sounds live here, readable before the first unlock. */
     fun soundsDir(): File = File(checkNotNull(dir), "sounds").apply { mkdirs() }
 
+    /** Reference pictures of the photo mission. */
+    fun photosDir(): File = File(checkNotNull(dir), "photos").apply { mkdirs() }
+
     @Synchronized
     fun update(change: (AppState) -> AppState): AppState {
         val next = change(flow.value)

@@ -6,12 +6,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -22,12 +21,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,12 +43,17 @@ import com.devakhi.app.core.MissionConfig
 import com.devakhi.app.core.MissionType
 import com.devakhi.app.core.Store
 import com.devakhi.app.engine.Engine
+import com.devakhi.app.ui.design.GlassCard
+import com.devakhi.app.ui.design.PrimaryButton
+import com.devakhi.app.ui.design.SecondaryButton
+import com.devakhi.app.ui.design.SectionCard
+import com.devakhi.app.ui.design.SunriseBackground
 
 @Composable
 fun HealthScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val guides = remember { Health.guides(context) }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    SunriseBackground(0.2f) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "برگشت") }
@@ -75,20 +75,15 @@ fun HealthScreen(onBack: () -> Unit) {
                     SupportHeading("مخصوص گوشی تو")
                     SupportNote("این‌ها رو خودم نمی‌تونم چک کنم؛ یه بار دستی تنظیمشون کن.")
                     guides.forEach { guide ->
-                        SupportCard {
-                            Text(guide.title, style = MaterialTheme.typography.titleMedium)
-                            SupportNote(guide.steps)
-                            FilledTonalButton(
-                                { Health.open(context, guide.screens) },
-                                Modifier.heightIn(min = 48.dp),
-                            ) { Text("باز کردن تنظیمات") }
+                        SectionCard(guide.title, summary = guide.steps) {
+                            SecondaryButton("باز کردن تنظیمات", { Health.open(context, guide.screens) })
                         }
                     }
                 }
                 SupportHeading("آزمایش")
                 SupportNote("دکمه رو بزن، گوشی رو قفل کن و ببین زنگ روی صفحهٔ قفل میاد یا نه.")
                 TestRingButton()
-                SupportCard {
+                GlassCard(active = false) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.secondary)
                         SupportNote(
@@ -116,7 +111,11 @@ internal fun HealthItems() {
         if (!granted && !canAskAgain) Health.open(context, listOfNotNull(blocked.action))
     }
     items.value.forEach { item ->
-        SupportCard {
+        GlassCard(
+            active = !item.fixed,
+            highlight = !item.fixed && item.critical,
+            contentPadding = PaddingValues(12.dp),
+        ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (item.fixed) {
                     Icon(Icons.Filled.CheckCircle, "درسته", tint = MaterialTheme.colorScheme.tertiary)
@@ -130,7 +129,8 @@ internal fun HealthItems() {
                 }
             }
             if (!item.fixed) {
-                FilledTonalButton(
+                SecondaryButton(
+                    "درستش کن",
                     {
                         if (item.permission != null) {
                             launcher.launch(item.permission)
@@ -138,8 +138,8 @@ internal fun HealthItems() {
                             Health.open(context, listOfNotNull(item.action))
                         }
                     },
-                    Modifier.heightIn(min = 48.dp),
-                ) { Text("درستش کن") }
+                    Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -151,26 +151,21 @@ internal fun TestRingButton() {
     val context = LocalContext.current
     val state by Store.state.collectAsStateWithLifecycle()
     val waiting = state.pendingTest != null
-    Button(
+    PrimaryButton(
+        when {
+            waiting -> "گوشی رو قفل کن، الان زنگ می‌زنم"
+            state.session != null -> "الان یه زنگ دیگه در جریانه"
+            else -> "آزمایش: ۱۰ ثانیه دیگه زنگ بزن"
+        },
         {
             Engine.test(
                 context,
                 Alarm(hour = 0, minute = 0, label = "آزمایش", missions = listOf(MissionConfig(MissionType.MATH, 1, 1))),
             )
         },
-        Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        Modifier.fillMaxWidth(),
         enabled = !waiting && state.session == null,
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Text(
-            when {
-                waiting -> "گوشی رو قفل کن، الان زنگ می‌زنم"
-                state.session != null -> "الان یه زنگ دیگه در جریانه"
-                else -> "آزمایش: ۱۰ ثانیه دیگه زنگ بزن"
-            },
-            textAlign = TextAlign.Center,
-        )
-    }
+    )
 }
 
 /** A value the system owns; read again when the user comes back from the settings. */
@@ -192,17 +187,6 @@ internal fun <T> rememberOnResume(read: (Context) -> T): OnResumeValue<T> {
         onPauseOrDispose { }
     }
     return holder
-}
-
-@Composable
-internal fun SupportCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
-    }
 }
 
 @Composable

@@ -15,6 +15,8 @@ class MissionScope(
     val onActivity: () -> Unit,
     /** Call once, when the mission is solved. */
     val onDone: () -> Unit,
+    /** Call about once a second while motion sensors are being read; it stops the vibration. */
+    val onMotion: () -> Unit = {},
 )
 
 fun MissionType.title(): String = when (this) {
@@ -26,4 +28,7 @@ fun MissionType.title(): String = when (this) {
     MissionType.SHAKE -> "تکون دادن گوشی"
     MissionType.SQUAT -> "بشین‌پاشو"
     MissionType.BARCODE -> "اسکن بارکد"
+    MissionType.SEQUENCE -> "ترتیب رنگ‌ها"
+    MissionType.LIGHT -> "روشن کردن چراغ"
+    MissionType.PHOTO -> "عکس از جای مشخص"
 }

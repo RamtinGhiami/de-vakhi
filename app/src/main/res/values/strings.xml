@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">د وخی</string>
+    <string name="app_name">د وخی!</string>
+    <string name="widget_title">زنگ بعدی</string>
+    <string name="widget_none">زنگی نیست</string>
+    <string name="widget_description">ساعت و روز زنگ بعدی</string>
 </resources>

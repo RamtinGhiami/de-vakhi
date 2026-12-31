@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.devakhi.app.core.Alarm
 import com.devakhi.app.core.Fa
 import com.devakhi.app.core.NextRing
+import com.devakhi.app.ui.design.GlassCard
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import kotlin.math.roundToInt
@@ -59,32 +60,25 @@ internal fun EditorTimeCard(draft: Alarm, update: EditorUpdate) {
     var typing by rememberSaveable { mutableStateOf(false) }
     val now = rememberNow(draft)
     val next = NextRing.of(draft.copy(enabled = true, skipUntil = 0), now, ZoneId.systemDefault())
-    EditorCard(title = null) {
-        // A clock reads hour:minute from left to right in Persian, too.
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                EditorWheel(draft.hour, 24, "ساعت", onType = { typing = true }) { hour ->
-                    update { it.copy(hour = hour) }
-                }
-                Text(":", Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.displayMedium)
-                EditorWheel(draft.minute, 60, "دقیقه", onType = { typing = true }) { minute ->
-                    update { it.copy(minute = minute) }
-                }
-            }
-        }
-        if (next != null) {
-            Text(
-                "${dayWord(next, now)}، ${remaining(next - now)}",
-                Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
+    GlassCard {
+        EditorWheels(
+            draft.hour,
+            draft.minute,
+            onType = { typing = true },
+            onHour = { hour -> update { it.copy(hour = hour) } },
+            onMinute = { minute -> update { it.copy(minute = minute) } },
+        )
+        Text(
+            if (next != null) "${dayWord(next, now)}، ${remaining(next - now)}" else "این تاریخ و ساعت گذشته",
+            Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (next != null) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.error
+            },
+            textAlign = TextAlign.Center,
+        )
     }
     if (typing) {
         EditorTimeDialog(
@@ -96,6 +90,28 @@ internal fun EditorTimeCard(draft: Alarm, update: EditorUpdate) {
             },
             onDismiss = { typing = false },
         )
+    }
+}
+
+@Composable
+internal fun EditorWheels(
+    hour: Int,
+    minute: Int,
+    onType: () -> Unit,
+    onHour: (Int) -> Unit,
+    onMinute: (Int) -> Unit,
+) {
+    // A clock reads hour:minute from left to right in Persian, too.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            EditorWheel(hour, 24, "ساعت", onType, onHour)
+            Text(":", Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.displayMedium)
+            EditorWheel(minute, 60, "دقیقه", onType, onMinute)
+        }
     }
 }
 
@@ -175,7 +191,7 @@ private fun EditorWheel(value: Int, count: Int, name: String, onType: () -> Unit
 }
 
 @Composable
-private fun EditorTimeDialog(hour: Int, minute: Int, onDone: (Int, Int) -> Unit, onDismiss: () -> Unit) {
+internal fun EditorTimeDialog(hour: Int, minute: Int, onDone: (Int, Int) -> Unit, onDismiss: () -> Unit) {
     var hourText by rememberSaveable { mutableStateOf(Fa.num(hour)) }
     var minuteText by rememberSaveable { mutableStateOf(Fa.num(minute)) }
     val newHour = Fa.latin(hourText).toIntOrNull()?.takeIf { it in 0..23 }

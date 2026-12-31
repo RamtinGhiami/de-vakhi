@@ -1,11 +1,9 @@
 package com.devakhi.app.missions
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,8 +20,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import com.devakhi.app.core.MissionConfig
+import com.devakhi.app.ui.design.GlassCard
 import kotlin.random.Random
 
 @Composable
@@ -40,7 +38,7 @@ internal fun TypingMission(config: MissionConfig, scope: MissionScope) {
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     RoundHeader("جملهٔ", round, sentences.size)
-    Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    GlassCard {
         val matched = TypingText.matchedLength(target, typed)
         Text(
             buildAnnotatedString {
@@ -49,7 +47,7 @@ internal fun TypingMission(config: MissionConfig, scope: MissionScope) {
             },
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth(),
         )
     }
     OutlinedTextField(

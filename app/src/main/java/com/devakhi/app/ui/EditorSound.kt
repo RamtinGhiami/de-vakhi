@@ -8,33 +8,28 @@ import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.devakhi.app.core.Alarm
 import com.devakhi.app.core.Fa
 import com.devakhi.app.core.Sounds
 import com.devakhi.app.core.Store
+import com.devakhi.app.ui.design.ChoiceChips
+import com.devakhi.app.ui.design.SecondaryButton
+import com.devakhi.app.ui.design.SettingRow
+import com.devakhi.app.ui.design.SunSlider
+import com.devakhi.app.ui.design.SwitchRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -44,8 +39,13 @@ private val fades = listOf(
     0 to "از اول بلند", 15 to "۱۵ ثانیه", 30 to "۳۰ ثانیه", 60 to "۱ دقیقه", 120 to "۲ دقیقه",
 )
 
+internal fun soundSummary(alarm: Alarm): String {
+    val name = if (alarm.sound == Sounds.CUSTOM) alarm.customSoundName ?: "آهنگ خودت" else Sounds.byKey(alarm.sound).title
+    return "$name · ${Fa.num(alarm.volume)}٪" + if (alarm.vibrate) " · لرزش" else ""
+}
+
 @Composable
-internal fun EditorSoundCard(
+internal fun EditorSoundContent(
     draft: Alarm,
     update: EditorUpdate,
     /** The key of the sound that is being previewed. */
@@ -54,79 +54,67 @@ internal fun EditorSoundCard(
     importing: Boolean,
     onPickFile: () -> Unit,
 ) {
-    var showAll by rememberSaveable { mutableStateOf(false) }
     val custom = draft.sound == Sounds.CUSTOM
-    val customName = draft.customSoundName ?: "آهنگ خودت"
-    EditorCard("صدا") {
-        Column {
-            if (draft.customSoundFile != null && (custom || showAll)) {
-                EditorSoundRow(customName, "از فایل‌های گوشی", custom, playing == Sounds.CUSTOM, {
-                    onPlay(if (playing == Sounds.CUSTOM) null else Sounds.CUSTOM)
-                }) { update { it.copy(sound = Sounds.CUSTOM) } }
-            }
-            Sounds.all.filter { showAll || (!custom && it.key == Sounds.byKey(draft.sound).key) }.forEach { sound ->
-                EditorSoundRow(sound.title, sound.hint, !custom && draft.sound == sound.key, playing == sound.key, {
-                    onPlay(if (playing == sound.key) null else sound.key)
-                }) { update { it.copy(sound = sound.key) } }
-            }
+    SunSlider(
+        title = "بلندی صدا",
+        valueText = "${Fa.num(draft.volume)}٪",
+        value = draft.volume,
+        range = 10..100,
+        step = 5,
+        onChange = { volume -> update { it.copy(volume = volume) } },
+    )
+    Text("کم‌کم بلند بشه", style = MaterialTheme.typography.titleMedium)
+    ChoiceChips(fades, draft.fadeInSeconds, { seconds -> update { it.copy(fadeInSeconds = seconds) } })
+    SwitchRow("لرزش", checked = draft.vibrate, onCheckedChange = { on -> update { it.copy(vibrate = on) } })
+    Column {
+        if (draft.customSoundFile != null) {
+            val name = draft.customSoundName ?: "آهنگ خودت"
+            EditorSoundRow(name, "از فایل‌های گوشی", custom, playing == Sounds.CUSTOM, {
+                onPlay(if (playing == Sounds.CUSTOM) null else Sounds.CUSTOM)
+            }) { update { it.copy(sound = Sounds.CUSTOM) } }
         }
-        TextButton(onClick = { showAll = !showAll }) {
-            Text(if (showAll) "بستن لیست" else "صداهای دیگه")
+        Sounds.all.forEach { sound ->
+            EditorSoundRow(sound.title, sound.hint, !custom && draft.sound == sound.key, playing == sound.key, {
+                onPlay(if (playing == sound.key) null else sound.key)
+            }) { update { it.copy(sound = sound.key) } }
         }
-        OutlinedButton(
-            onClick = onPickFile,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            enabled = !importing,
-        ) { Text(if (importing) "دارم کپیش می‌کنم…" else "از فایل‌های گوشی") }
-        EditorSlider(
-            title = "بلندی صدا",
-            valueText = "${Fa.num(draft.volume)}٪",
-            value = draft.volume,
-            range = 10..100,
-            step = 5,
-            onChange = { volume -> update { it.copy(volume = volume) } },
-        )
-        Text("کم‌کم بلند بشه", style = MaterialTheme.typography.bodyLarge)
-        EditorChoices(fades, draft.fadeInSeconds) { seconds -> update { it.copy(fadeInSeconds = seconds) } }
-        EditorSwitch("لرزش", hint = null, checked = draft.vibrate) { on -> update { it.copy(vibrate = on) } }
     }
+    SecondaryButton(
+        if (importing) "دارم کپیش می‌کنم…" else "از فایل‌های گوشی",
+        onPickFile,
+        Modifier.fillMaxWidth(),
+        enabled = !importing,
+    )
 }
 
 @Composable
 private fun EditorSoundRow(
     title: String,
     hint: String,
-    selected: Boolean,
+    isSelected: Boolean,
     playing: Boolean,
     onPlay: () -> Unit,
     onSelect: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier
-                .weight(1f)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-                .heightIn(min = 56.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = selected, onClick = null)
-            Column(Modifier.padding(start = 12.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                EditorHint(hint)
+    SettingRow(
+        title,
+        summary = hint,
+        modifier = Modifier.semantics { selected = isSelected },
+        onClick = onSelect,
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isSelected) {
+                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
+                IconButton(onClick = onPlay) {
+                    Icon(
+                        if (playing) Icons.Default.Close else Icons.Default.PlayArrow,
+                        contentDescription = if (playing) "قطع کردن $title" else "شنیدن $title",
+                    )
+                }
             }
-        }
-        IconButton(onClick = onPlay) {
-            Icon(
-                if (playing) Icons.Default.Close else Icons.Default.PlayArrow,
-                contentDescription = if (playing) "قطع کردن $title" else "شنیدن $title",
-            )
-        }
-    }
+        },
+    )
 }
 
 internal class ImportedSound(val file: String, val name: String)

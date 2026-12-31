@@ -27,6 +27,7 @@ object RingPlayer {
     private const val DUCK_MILLIS = 20_000L
     private const val DUCKED = 0.25f
     private const val CALL_QUIET_MILLIS = 90_000L
+    private const val MOTOR_HOLD_MILLIS = 3_000L
 
     private val handler = Handler(Looper.getMainLooper())
     private val attributes: AudioAttributes = AudioAttributes.Builder()
@@ -40,6 +41,7 @@ object RingPlayer {
     private var startedAt = 0L
     private var duckUntil = 0L
     private var callSince = 0L
+    private var motorHeldUntil = 0L
     private var focus: AudioFocusRequest? = null
     private var previewing = false
 
@@ -73,6 +75,12 @@ object RingPlayer {
         val volume = Store.state.value.savedVolume ?: return
         setVolume(audio(anyContext), volume)
         Store.update { it.copy(savedVolume = null) }
+    }
+
+    fun holdMotor() {
+        if (alarm?.vibrate != true) return
+        if (motorHeldUntil == 0L) context?.getSystemService(Vibrator::class.java)?.cancel()
+        motorHeldUntil = SystemClock.elapsedRealtime() + MOTOR_HOLD_MILLIS
     }
 
     fun duck() {
@@ -110,6 +118,10 @@ object RingPlayer {
             }
             runCatching { player?.setVolume(level, level) }
             if (current.evil) holdVolume(app, current)
+            if (motorHeldUntil != 0L && now >= motorHeldUntil) {
+                motorHeldUntil = 0
+                vibrate(app)
+            }
             handler.postDelayed(this, TICK)
         }
     }
@@ -208,6 +220,7 @@ object RingPlayer {
         alarm = null
         context = null
         previewing = false
+        motorHeldUntil = 0
     }
 
     private fun audio(context: Context) = context.applicationContext.getSystemService(AudioManager::class.java)

@@ -91,6 +91,8 @@ internal fun dayWord(at: Long, now: Long): String {
     return when {
         distance <= 0L -> "امروز"
         distance == 1L -> "فردا"
+        // A one-time date can be months away.
+        distance >= 14L -> Fa.date(at)
         distance >= 7L -> "$name هفتهٔ بعد"
         else -> name
     }
@@ -98,7 +100,9 @@ internal fun dayWord(at: Long, now: Long): String {
 
 /** What to say after an alarm was saved or turned on. Call it after the engine has scheduled it. */
 internal fun armedMessage(id: Int): String {
-    val at = Store.state.value.alarms.firstOrNull { it.id == id }?.armedAt ?: 0
+    val state = Store.state.value
+    if (state.settings.pauseUntil > System.currentTimeMillis()) return "ذخیره شد؛ ولی فعلاً همهٔ زنگ‌ها متوقفن"
+    val at = state.alarms.firstOrNull { it.id == id }?.armedAt ?: 0
     if (at == 0L) return "ذخیره شد"
     return "زنگ برای ${remaining(at - System.currentTimeMillis())} تنظیم شد"
 }

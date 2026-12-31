@@ -28,7 +28,10 @@ class RingService : Service() {
     private val beat = object : Runnable {
         override fun run() {
             // Applies the automatic stop and pushes the watchdog alarm further into the future.
-            if (++beats % BEATS_PER_SYNC == 0) Engine.sync(this@RingService)
+            if (++beats % BEATS_PER_SYNC == 0) {
+                wakeLock?.acquire(MAX_WAKE)
+                Engine.sync(this@RingService)
+            }
             if (Store.state.value.session?.phase != Phase.RINGING) return
             bringBackScreen()
             handler.postDelayed(this, BEAT)
@@ -51,7 +54,10 @@ class RingService : Service() {
         if (wakeLock == null) {
             wakeLock = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "devakhi:ring")
-                .apply { acquire(MAX_WAKE) }
+                .apply {
+                    setReferenceCounted(false)
+                    acquire(MAX_WAKE)
+                }
             handler.postDelayed(beat, BEAT)
             showScreen()
         }

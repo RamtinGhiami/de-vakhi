@@ -1,14 +1,18 @@
 package com.devakhi.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -20,7 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,14 +42,21 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.devakhi.app.core.Achievement
 import com.devakhi.app.core.Fa
 import com.devakhi.app.core.HistoryEntry
 import com.devakhi.app.core.Outcome
+import com.devakhi.app.core.Progress
 import com.devakhi.app.core.Stats
 import com.devakhi.app.core.Store
+import com.devakhi.app.ui.design.Dv
+import com.devakhi.app.ui.design.EmptyState
+import com.devakhi.app.ui.design.GlassCard
+import com.devakhi.app.ui.design.SectionCard
+import com.devakhi.app.ui.design.StatTile
+import com.devakhi.app.ui.design.SunriseBackground
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -62,63 +74,69 @@ fun StatsScreen() {
     val now = rememberOnResume { System.currentTimeMillis() }.value
     val history = state.history
     val zone = ZoneId.systemDefault()
-    LazyColumn(
-        Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Text(
-                "بیدارشدن‌هات",
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
-            )
-        }
-        if (history.isEmpty()) {
-            item { NoHistory() }
-        } else {
-            item { StreakCard(remember(history, zone) { Stats.streak(history, zone) }) }
-            item { MonthRow(history.filter { it.startedAt >= now - MONTH_MILLIS }) }
+    val streak = remember(history, zone) { Stats.streak(history, zone) }
+    val badges = remember(history, zone) { Stats.achievements(history, zone) }
+    // A week in a row brings the sun all the way up.
+    SunriseBackground(streak / 7f) {
+        LazyColumn(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             item {
-                WeekCard(
-                    today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate(),
-                    byDay = remember(history, zone) { Stats.byDay(history, zone) },
+                Text(
+                    "بیدارشدن‌هات",
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineSmall,
                 )
             }
-            item { SupportHeading("زنگ‌های اخیر") }
-            // Without keys: two alarms can have started in the same millisecond.
-            items(history.takeLast(RECENT).asReversed()) { HistoryRow(it, zone) }
+            if (history.isEmpty()) {
+                item {
+                    EmptyState(
+                        "هنوز خبری نیست",
+                        "یه زنگ روشن کن. از فردا صبح، حساب بیدارشدن‌هات رو این‌جا نگه می‌دارم.",
+                    )
+                }
+            } else {
+                item { StreakCard(streak, remember(history, zone) { Stats.bestStreak(history, zone) }) }
+                item { MonthRow(history.filter { it.startedAt >= now - MONTH_MILLIS }) }
+                item {
+                    WeekCard(
+                        today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate(),
+                        byDay = remember(history, zone) { Stats.byDay(history, zone) },
+                    )
+                }
+            }
+            item {
+                SupportHeading(
+                    "نشان‌ها: ${Fa.num(badges.count { it.unlocked })} از ${Fa.num(badges.size)}",
+                )
+            }
+            items(badges.chunked(2)) { BadgeRow(it) }
+            if (history.isNotEmpty()) {
+                item { SupportHeading("زنگ‌های اخیر") }
+                // Without keys: two alarms can have started in the same millisecond.
+                items(history.takeLast(RECENT).asReversed()) { HistoryRow(it, zone) }
+            }
         }
     }
 }
 
 @Composable
-private fun NoHistory() {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 72.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(Icons.Filled.DateRange, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.secondary)
-        Text("هنوز خبری نیست", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Text(
-            "یه زنگ روشن کن. از فردا صبح، حساب بیدارشدن‌هات رو این‌جا نگه می‌دارم.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun StreakCard(streak: Int) {
-    SupportCard {
-        Text("${Fa.num(streak)} روز پشت سر هم", style = MaterialTheme.typography.headlineLarge)
-        SupportNote(
-            if (streak > 0) "هر زنگی که خورده، پاش بیدار شدی. همین‌جوری برو جلو!" else "از زنگ بعدی دوباره شروع می‌کنیم.",
-        )
+private fun StreakCard(streak: Int, best: Int) {
+    GlassCard(highlight = streak > 0) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.size(88.dp).background(Dv.sun, CircleShape), contentAlignment = Alignment.Center) {
+                Text(Fa.num(streak), style = MaterialTheme.typography.displaySmall, color = Dv.colors.onSun)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("روز پشت سر هم", style = MaterialTheme.typography.titleLarge)
+                SupportNote(if (streak > 0) "همین‌جوری برو جلو!" else "از زنگ بعدی دوباره شروع می‌کنیم.")
+                SupportNote("رکوردت: ${Fa.num(best)} روز")
+            }
+        }
     }
 }
 
@@ -132,25 +150,78 @@ private fun MonthRow(month: List<HistoryEntry>) {
         val average = month.sumOf { it.snoozes }.toDouble() / month.size
         Fa.digits(String.format(Locale.ROOT, "%.1f", average)).replace('.', '٫')
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Figure(rate, "بیداری در ۳۰ روز", Modifier.weight(1f))
-        Figure(snoozes, "میانگین چرت در ۳۰ روز", Modifier.weight(1f))
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val tile = Modifier.weight(1f).fillMaxHeight()
+        StatTile(rate, "بیداری در ۳۰ روز", tile)
+        StatTile(snoozes, "میانگین چرت", tile)
     }
 }
 
 @Composable
-private fun Figure(number: String, caption: String, modifier: Modifier) {
-    SupportCard(modifier) {
-        Text(number, style = MaterialTheme.typography.headlineMedium)
-        SupportNote(caption)
+private fun BadgeRow(badges: List<Progress>) {
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        badges.forEach { Badge(it, Modifier.weight(1f).fillMaxHeight()) }
     }
+}
+
+@Composable
+private fun Badge(progress: Progress, modifier: Modifier) {
+    val (title, detail) = badgeText(progress.achievement)
+    val colors = MaterialTheme.colorScheme
+    GlassCard(
+        modifier.semantics(mergeDescendants = true) { },
+        active = progress.unlocked,
+        highlight = progress.unlocked,
+        contentPadding = PaddingValues(12.dp),
+    ) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .then(
+                    if (progress.unlocked) {
+                        Modifier.background(Dv.sun, CircleShape)
+                    } else {
+                        Modifier.background(colors.surfaceContainerHighest, CircleShape)
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (progress.unlocked) Icons.Filled.Star else Icons.Filled.Lock,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = if (progress.unlocked) Dv.colors.onSun else colors.onSurfaceVariant,
+            )
+        }
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Text(
+            if (progress.unlocked) {
+                "گرفتی!"
+            } else {
+                "${Fa.num(progress.value)} از ${Fa.num(progress.achievement.target)}"
+            },
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.primary,
+        )
+    }
+}
+
+private fun badgeText(achievement: Achievement): Pair<String, String> = when (achievement) {
+    Achievement.FIRST_WAKE -> "اولین بیداری" to "یه بار با زنگ پاشو"
+    Achievement.STREAK_3 -> "گرم شدی" to "۳ روز پشت سر هم"
+    Achievement.STREAK_7 -> "یه هفتهٔ کامل" to "۷ روز پشت سر هم"
+    Achievement.STREAK_30 -> "آهنین" to "۳۰ روز پشت سر هم"
+    Achievement.NO_SNOOZE_WEEK -> "چرت بی چرت" to "۷ روز زنگ بدون چرت"
+    Achievement.EARLY_BIRD -> "سحرخیز" to "زنگ بین ۳ تا ۶ صبح"
+    Achievement.FIFTY_WAKES -> "کهنه‌کار" to "۵۰ بار بیداری"
+    Achievement.ALL_ROUNDER -> "همه‌فن‌حریف" to "۵ جور مأموریت مختلف"
 }
 
 @Composable
 private fun WeekCard(today: LocalDate, byDay: Map<LocalDate, List<HistoryEntry>>) {
     val saturday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SATURDAY))
-    SupportCard {
-        Text("این هفته", style = MaterialTheme.typography.titleMedium)
+    SectionCard("این هفته") {
         Row(Modifier.fillMaxWidth()) {
             Fa.week.forEachIndexed { offset, iso ->
                 val date = saturday.plusDays(offset.toLong())
@@ -200,7 +271,7 @@ private fun DayMark(iso: Int, today: Boolean, outcome: Outcome?, modifier: Modif
 private fun HistoryRow(entry: HistoryEntry, zone: ZoneId) {
     val start = Instant.ofEpochMilli(entry.startedAt).atZone(zone)
     val look = outcomeLook(entry.outcome)
-    SupportCard {
+    GlassCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(entry.label.ifBlank { "زنگ" }, style = MaterialTheme.typography.titleMedium)

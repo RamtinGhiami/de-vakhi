@@ -3,6 +3,7 @@ package com.devakhi.app.ring
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.devakhi.app.core.Fa
+import com.devakhi.app.ui.design.Dv
 import kotlin.math.ceil
 import kotlinx.coroutines.delay
 
@@ -81,7 +84,10 @@ internal fun HoldButton(
     }
 
     val colors = MaterialTheme.colorScheme
-    val fill = if (prominent) colors.primary.copy(alpha = 0.35f) else colors.error.copy(alpha = 0.3f)
+    val sky = Dv.colors
+    // Translucent, because the label lies across the filled and the empty part.
+    val fill = if (prominent) sky.sunStart.copy(alpha = 0.4f) else colors.error.copy(alpha = 0.3f)
+    val edge = if (prominent) sky.sunStart else sky.hairline
     val input = if (spoken) {
         Modifier
             .clickable(role = Role.Button) { active = !active }
@@ -122,15 +128,16 @@ internal fun HoldButton(
         modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .clip(MaterialTheme.shapes.large)
-            .background(if (prominent) colors.primaryContainer else colors.surfaceContainerHighest)
+            .clip(CircleShape)
+            .background(sky.glass)
+            .border(1.dp, edge, CircleShape)
             .drawBehind {
                 // The app is always right to left, so the bar fills from the right.
                 val width = size.width * progress
                 drawRect(fill, Offset(size.width - width, 0f), Size(width, size.height))
             }
             .then(input)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -141,7 +148,7 @@ internal fun HoldButton(
                 else -> "ول نکن… ${Fa.num(left)}"
             },
             style = MaterialTheme.typography.titleMedium,
-            color = if (prominent) colors.onPrimaryContainer else colors.onSurface,
+            color = colors.onSurface,
             textAlign = TextAlign.Center,
         )
     }

@@ -17,6 +17,7 @@ import com.devakhi.app.core.Phase
 import com.devakhi.app.core.Store
 import com.devakhi.app.engine.Engine
 import com.devakhi.app.ui.DeVakhiTheme
+import com.devakhi.app.ui.design.AppSystemBars
 
 /** Shown over the lock screen while a session exists. It only displays the session; [Engine] owns it. */
 class RingActivity : ComponentActivity() {
@@ -43,8 +44,9 @@ class RingActivity : ComponentActivity() {
                 if (ringing) window.addFlags(flag) else window.clearFlags(flag)
             }
             DeVakhiTheme(state.settings.theme) {
+                AppSystemBars()
                 BackHandler(enabled = ringing) { }
-                RingScreen(session = session, onClose = ::finishAndRemoveTask)
+                RingScreen(session = session, settings = state.settings, onClose = ::finishAndRemoveTask)
             }
         }
     }
@@ -60,6 +62,8 @@ class RingActivity : ComponentActivity() {
     }
 
     /** The volume keys do nothing while the alarm rings. */
+    // Lint mistakes this Activity method for a library-internal one.
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val volume = event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
             event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE

@@ -98,8 +98,8 @@ class ShakeGuard {
 }
 
 /**
- * Counts steps, either from the accelerometer alone or, with [hardware], from the phone's own step
- * sensor. Both ways, the accelerometer watches for shaking.
+ * Counts steps of a natural walking rhythm in the accelerometer signal. With [hardware] the phone's
+ * own step sensor has to agree. The accelerometer also watches for shaking.
  */
 class StepDetector(private val hardware: Boolean = false) {
     private val guard = ShakeGuard()
@@ -116,13 +116,18 @@ class StepDetector(private val hardware: Boolean = false) {
     private var streak = 0
     private var fastPeaks = 0
 
-    var steps = 0
-        private set
+    private var rhythmSteps = 0
+    private var sensorSteps = 0
+    /** [rhythmSteps] when the step sensor last spoke. */
+    private var sensorMark = 0
+    private var sensorDead = false
+
+    val steps: Int
+        get() = if (!hardware || sensorDead) rhythmSteps else minOf(rhythmSteps, sensorSteps)
     val shaking: Boolean get() = guard.active
 
     fun add(timeNanos: Long, x: Float, y: Float, z: Float) {
         if (guard.add(timeNanos, x, y, z)) streak = 0
-        if (hardware) return
         body.add(timeNanos, x, y, z)
         val size = body.size
         val gravity = slow.add(timeNanos, size)
@@ -137,11 +142,15 @@ class StepDetector(private val hardware: Boolean = false) {
 
     /** A step reported by the phone's step sensor. */
     fun addHardwareStep() {
-        if (!guard.active) steps++
+        if (guard.active) return
+        sensorSteps++
+        sensorMark = rhythmSteps
     }
 
     fun reset() {
-        steps = 0
+        rhythmSteps = 0
+        sensorSteps = 0
+        sensorMark = 0
         streak = 0
     }
 
@@ -157,7 +166,7 @@ class StepDetector(private val hardware: Boolean = false) {
         val interval = time - lastStep
         lastStep = time
         val regular = interval in FASTEST..SLOWEST &&
-            (streak !in 2 until WARM_UP || abs(interval - lastInterval) < lastInterval * 0.6)
+            (streak < 2 || abs(interval - lastInterval) < lastInterval * 0.6)
         fastPeaks = 0
         lastInterval = interval
         if (streak == 0 || !regular) {
@@ -165,7 +174,9 @@ class StepDetector(private val hardware: Boolean = false) {
             return
         }
         streak++
-        if (streak == WARM_UP) steps += WARM_UP else if (streak > WARM_UP) steps++
+        if (streak == WARM_UP) rhythmSteps += WARM_UP else if (streak > WARM_UP) rhythmSteps++
+        // A step sensor that stays silent through this much walking is broken, for good.
+        if (rhythmSteps - sensorMark >= DEAD_AFTER) sensorDead = true
     }
 
     private companion object {
@@ -173,7 +184,8 @@ class StepDetector(private val hardware: Boolean = false) {
         const val REARM = -0.2f
         const val WARM_UP = 4
         const val FASTEST = 280 * MILLI
-        const val SLOWEST = 2000 * MILLI
+        const val SLOWEST = 1500 * MILLI
+        const val DEAD_AFTER = 20
     }
 }
 

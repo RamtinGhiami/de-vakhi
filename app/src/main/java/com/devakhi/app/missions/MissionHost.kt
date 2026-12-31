@@ -43,6 +43,7 @@ private fun Host(config: MissionConfig, scope: MissionScope, modifier: Modifier)
     val outer by rememberUpdatedState(scope)
     var active by remember { mutableStateOf(MissionSupport.orFallback(context, config)) }
     var offerMath by remember { mutableStateOf(false) }
+    var sensorSilent by remember { mutableStateOf(false) }
     val inner = remember {
         var finished = false
         MissionScope(
@@ -56,6 +57,7 @@ private fun Host(config: MissionConfig, scope: MissionScope, modifier: Modifier)
                     outer.onDone()
                 }
             },
+            onMotion = { outer.onMotion() },
         )
     }
     val onBroken = { active = MissionSupport.mathInstead(config) }
@@ -72,7 +74,7 @@ private fun Host(config: MissionConfig, scope: MissionScope, modifier: Modifier)
         Column(
             modifier = (if (limited) Modifier.verticalScroll(scroll) else Modifier)
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -82,18 +84,29 @@ private fun Host(config: MissionConfig, scope: MissionScope, modifier: Modifier)
                     MissionType.MEMORY -> MemoryMission(active, inner, room)
                     MissionType.ORDER -> OrderMission(active, inner, room)
                     MissionType.TYPING -> TypingMission(active, inner)
-                    MissionType.STEPS -> StepsMission(active, inner, room, onBroken)
-                    MissionType.SHAKE -> ShakeMission(active, inner, room, onBroken)
-                    MissionType.SQUAT -> SquatMission(active, inner, room, onBroken)
+                    MissionType.STEPS -> StepsMission(active, inner, room, onBroken) { sensorSilent = it }
+                    MissionType.SHAKE -> ShakeMission(active, inner, room, onBroken) { sensorSilent = it }
+                    MissionType.SQUAT -> SquatMission(active, inner, room, onBroken) { sensorSilent = it }
                     MissionType.BARCODE -> BarcodeMission(active, inner, room, onBroken)
+                    MissionType.SEQUENCE -> SequenceMission(active, inner, room)
+                    MissionType.LIGHT -> LightMission(active, inner, room, onBroken) { sensorSilent = it }
+                    MissionType.PHOTO -> PhotoMission(active, inner, room, onBroken)
                 }
             }
-            if (offerMath && active.type != MissionType.MATH) {
+            // Movements have to happen as long as the sensor works; the others get a way out in time.
+            val offer = when (active.type) {
+                MissionType.MATH -> false
+                MissionType.STEPS, MissionType.SHAKE, MissionType.SQUAT -> sensorSilent
+                MissionType.LIGHT -> offerMath || sensorSilent
+                else -> offerMath
+            }
+            if (offer) {
                 TextButton(
                     onClick = {
                         active = MissionConfig(
                             MissionType.MATH,
-                            difficulty = config.difficulty.coerceAtLeast(2),
+                            // Never the legendary level as a way out.
+                            difficulty = 2,
                             count = 5,
                         )
                     },

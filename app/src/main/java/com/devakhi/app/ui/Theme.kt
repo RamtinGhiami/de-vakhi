@@ -20,6 +20,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devakhi.app.R
 import com.devakhi.app.core.ThemeMode
+import com.devakhi.app.ui.design.DarkDvColors
+import com.devakhi.app.ui.design.LightDvColors
+import com.devakhi.app.ui.design.LocalDarkTheme
+import com.devakhi.app.ui.design.LocalDvColors
 
 val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_regular, FontWeight.Normal),
@@ -27,39 +31,39 @@ val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_bold, FontWeight.Bold),
 )
 
-/** Night turning into morning: indigo behind, sunrise orange for whatever matters. */
+/** Night turning into morning: indigo behind, sunrise amber for whatever matters. */
 private val Dark = darkColorScheme(
-    primary = Color(0xFFFF9A3D), onPrimary = Color(0xFF331A00),
-    primaryContainer = Color(0xFF4A2C10), onPrimaryContainer = Color(0xFFFFDDBE),
-    secondary = Color(0xFF9FA8FF), onSecondary = Color(0xFF14194A),
-    secondaryContainer = Color(0xFF2A2F5E), onSecondaryContainer = Color(0xFFDFE1FF),
-    tertiary = Color(0xFF6FDCB5), onTertiary = Color(0xFF00382A),
-    tertiaryContainer = Color(0xFF144D3C), onTertiaryContainer = Color(0xFFB8F5DF),
-    background = Color(0xFF0E1022), onBackground = Color(0xFFECEBF7),
-    surface = Color(0xFF0E1022), onSurface = Color(0xFFECEBF7),
-    surfaceVariant = Color(0xFF242849), onSurfaceVariant = Color(0xFFB4B6D3),
-    surfaceContainerLowest = Color(0xFF0A0C1A), surfaceContainerLow = Color(0xFF14172E),
-    surfaceContainer = Color(0xFF191D38), surfaceContainerHigh = Color(0xFF212545),
-    surfaceContainerHighest = Color(0xFF2A2F54),
-    outline = Color(0xFF6C7099), outlineVariant = Color(0xFF343960),
-    error = Color(0xFFFF8A80), onError = Color(0xFF4A0905),
-    errorContainer = Color(0xFF5C1A17), onErrorContainer = Color(0xFFFFDAD6),
+    primary = Color(0xFFFFAB66), onPrimary = Color(0xFF301400),
+    primaryContainer = Color(0xFF52301F), onPrimaryContainer = Color(0xFFFFDFCB),
+    secondary = Color(0xFFB5B2FF), onSecondary = Color(0xFF1C1A55),
+    secondaryContainer = Color(0xFF302F66), onSecondaryContainer = Color(0xFFE3E1FF),
+    tertiary = Color(0xFF85DCC4), onTertiary = Color(0xFF00382C),
+    tertiaryContainer = Color(0xFF164C40), onTertiaryContainer = Color(0xFFBDF4E3),
+    background = Color(0xFF0B0D1F), onBackground = Color(0xFFF1EEFA),
+    surface = Color(0xFF0B0D1F), onSurface = Color(0xFFF1EEFA),
+    surfaceVariant = Color(0xFF272A4D), onSurfaceVariant = Color(0xFFC0BEDB),
+    surfaceContainerLowest = Color(0xFF080918), surfaceContainerLow = Color(0xFF12142C),
+    surfaceContainer = Color(0xFF181B37), surfaceContainerHigh = Color(0xFF202344),
+    surfaceContainerHighest = Color(0xFF2B2F55),
+    outline = Color(0xFF7A7BA6), outlineVariant = Color(0xFF363A62),
+    error = Color(0xFFFF9C93), onError = Color(0xFF4A0905),
+    errorContainer = Color(0xFF5E1F22), onErrorContainer = Color(0xFFFFDAD7),
 )
 
 private val Light = lightColorScheme(
-    primary = Color(0xFFB4530A), onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDDC2), onPrimaryContainer = Color(0xFF3A1800),
-    secondary = Color(0xFF4A53A8), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE0E2FF), onSecondaryContainer = Color(0xFF101654),
-    tertiary = Color(0xFF0C6B52), onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFB8F1DC), onTertiaryContainer = Color(0xFF002117),
-    background = Color(0xFFFBF8FF), onBackground = Color(0xFF1B1B2B),
-    surface = Color(0xFFFBF8FF), onSurface = Color(0xFF1B1B2B),
-    surfaceVariant = Color(0xFFE6E4F3), onSurfaceVariant = Color(0xFF4B4B62),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF5F2FC),
-    surfaceContainer = Color(0xFFEFECF8), surfaceContainerHigh = Color(0xFFE9E6F4),
-    surfaceContainerHighest = Color(0xFFE2DFEF),
-    outline = Color(0xFF7A7990), outlineVariant = Color(0xFFCBC9DC),
+    primary = Color(0xFF9E420C), onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFDCC6), onPrimaryContainer = Color(0xFF3A1600),
+    secondary = Color(0xFF514AA3), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE4E1FF), onSecondaryContainer = Color(0xFF140E5C),
+    tertiary = Color(0xFF0B6654), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFB9EFDF), onTertiaryContainer = Color(0xFF002019),
+    background = Color(0xFFFCF7F5), onBackground = Color(0xFF1D1A31),
+    surface = Color(0xFFFCF7F5), onSurface = Color(0xFF1D1A31),
+    surfaceVariant = Color(0xFFEAE5F2), onSurfaceVariant = Color(0xFF4C4865),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF8F1F3),
+    surfaceContainer = Color(0xFFF3ECF2), surfaceContainerHigh = Color(0xFFEDE6EF),
+    surfaceContainerHighest = Color(0xFFE6DFEB),
+    outline = Color(0xFF7B7692), outlineVariant = Color(0xFFD3CCDD),
 )
 
 // Vazirmatn needs more line height than Latin fonts, or its dots get cut off.
@@ -95,12 +99,17 @@ fun DeVakhiTheme(mode: ThemeMode = ThemeMode.DARK, content: @Composable () -> Un
         colorScheme = if (dark) Dark else Light,
         typography = Type,
         shapes = Shapes(
-            extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
-            medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp),
+            extraSmall = RoundedCornerShape(10.dp), small = RoundedCornerShape(14.dp),
+            medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(26.dp),
             extraLarge = RoundedCornerShape(32.dp),
         ),
     ) {
         // The app only speaks Persian, whatever the language of the phone.
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Rtl,
+            LocalDarkTheme provides dark,
+            LocalDvColors provides if (dark) DarkDvColors else LightDvColors,
+            content = content,
+        )
     }
 }

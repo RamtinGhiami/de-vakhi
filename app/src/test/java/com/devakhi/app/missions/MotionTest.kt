@@ -108,6 +108,50 @@ class MotionTest {
     }
 
     @Test
+    fun `the step sensor alone is not enough`() {
+        val detector = StepDetector(hardware = true)
+        play(10, 50, detector::add) { vertical(0.0) }
+        repeat(20) { detector.addHardwareStep() }
+        assertEquals(0, detector.steps)
+    }
+
+    @Test
+    fun `a silent step sensor is given up`() {
+        val detector = StepDetector(hardware = true)
+        play(30, 50, detector::add) { vertical(wave(2.5, 2.0, it)) }
+        assertTrue("${detector.steps}", detector.steps in 51..69)
+    }
+
+    @Test
+    fun `a step sensor that stops after one step is given up`() {
+        val detector = StepDetector(hardware = true)
+        detector.addHardwareStep()
+        play(30, 50, detector::add) { vertical(wave(2.5, 2.0, it)) }
+        assertTrue("${detector.steps}", detector.steps in 51..69)
+    }
+
+    @Test
+    fun `a late step sensor does not take counted steps away`() {
+        val detector = StepDetector(hardware = true)
+        play(20, 50, detector::add) { vertical(wave(2.5, 2.0, it)) }
+        val before = detector.steps
+        assertTrue("$before", before > 20)
+        detector.addHardwareStep()
+        assertEquals(before, detector.steps)
+    }
+
+    @Test
+    fun `an uneven rhythm is no walking`() {
+        val detector = StepDetector()
+        play(30, 50, detector::add) { time ->
+            val phase = time % 1.8
+            val start = if (phase < 0.4) 0.0 else 0.4
+            vertical(if (phase - start < 0.25) 3.0 * sin(PI * (phase - start) / 0.25) else 0.0)
+        }
+        assertEquals(0, detector.steps)
+    }
+
+    @Test
     fun `shakes are counted twice per cycle`() {
         for (rate in rates) for (difficulty in 1..3) {
             val counter = ShakeCounter(difficulty)

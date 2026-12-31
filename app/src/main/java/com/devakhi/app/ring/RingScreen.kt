@@ -1,13 +1,10 @@
 package com.devakhi.app.ring
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,20 +21,19 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -47,21 +43,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.devakhi.app.core.Alarm
 import com.devakhi.app.core.Fa
 import com.devakhi.app.core.MissionConfig
 import com.devakhi.app.core.Outcome
 import com.devakhi.app.core.Phase
 import com.devakhi.app.core.RingSession
-import com.devakhi.app.core.Stats
+import com.devakhi.app.core.Settings
 import com.devakhi.app.core.Store
 import com.devakhi.app.engine.Engine
 import com.devakhi.app.missions.MissionHost
@@ -70,42 +69,63 @@ import com.devakhi.app.missions.MissionSupport
 import com.devakhi.app.missions.iconRes
 import com.devakhi.app.missions.summary
 import com.devakhi.app.missions.title
-import java.time.ZoneId
-import kotlinx.coroutines.delay
-
-private const val GOODBYE_MILLIS = 2_500L
+import com.devakhi.app.ui.design.Dv
+import com.devakhi.app.ui.design.GlassCard
+import com.devakhi.app.ui.design.PrimaryButton
+import com.devakhi.app.ui.design.SecondaryButton
+import com.devakhi.app.ui.design.SunriseBackground
 
 @Composable
-fun RingScreen(session: RingSession?, onClose: () -> Unit) {
+fun RingScreen(session: RingSession?, settings: Settings, onClose: () -> Unit) {
     var last by remember { mutableStateOf<RingSession?>(null) }
     SideEffect { if (session != null) last = session }
     val ended = last
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    val outcome = if (session == null && ended != null) {
+        remember(ended) { Store.state.value.history.lastOrNull { it.startedAt == ended.startedAt }?.outcome }
+    } else {
+        null
+    }
+    val shown = session ?: ended
+    val target = when {
+        shown == null -> 0f
+        session == null && (shown.test || outcome == Outcome.AWAKE) -> 1f
+        else -> sunProgress(shown.phase, shown.missionIndex, shown.missions.size)
+    }
+    // Held here and not per screen, so that the sun is seen climbing from one screen to the next.
+    val sun = animateFloatAsState(target, tween(1600), label = "climb")
+    SunriseBackground(target) {
         when {
-            session != null -> LiveSession(session, onClose)
-            ended != null -> Goodbye(ended, onClose)
+            session != null -> LiveSession(session, settings, sun, onClose)
+            ended != null -> Goodbye(ended, outcome, settings.quotes, sun, onClose)
             else -> LaunchedEffect(Unit) { onClose() }
         }
     }
 }
 
 @Composable
-private fun LiveSession(session: RingSession, onClose: () -> Unit) {
+private fun LiveSession(session: RingSession, settings: Settings, sun: State<Float>, onClose: () -> Unit) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     // Stays open from one mission to the next, but every new ringing starts with the overview.
     var opened by rememberSaveable(session.seed) { mutableStateOf(false) }
     var exiting by rememberSaveable(session.seed) { mutableStateOf(false) }
     val mission = session.currentMission?.let { remember(it) { MissionSupport.orFallback(context, it) } }
-    val panel = exiting && (session.phase == Phase.RINGING || session.phase == Phase.SNOOZED)
-    val onExit: () -> Unit = {
-        if (session.test) {
-            Engine.emergencyExit(context)
-        } else {
-            focus.clearFocus()
-            exiting = true
+    val canExit = session.test || settings.emergencyExit
+    val panel = canExit && exiting && (session.phase == Phase.RINGING || session.phase == Phase.SNOOZED)
+    // Null hides the button: the emergency exit exists only for those who switched it on.
+    val onExit: (() -> Unit)? = if (!canExit) {
+        null
+    } else {
+        {
+            if (session.test) {
+                Engine.emergencyExit(context)
+            } else {
+                focus.clearFocus()
+                exiting = true
+            }
         }
     }
+    BrightenWhileRinging(settings.brighten && session.phase == Phase.RINGING, session.ringingSince)
 
     Box(Modifier.fillMaxSize()) {
         // The mission stays composed under the panel, so that a change of mind costs no progress.
@@ -121,6 +141,7 @@ private fun LiveSession(session: RingSession, onClose: () -> Unit) {
                             MissionView(
                                 session,
                                 mission,
+                                sun,
                                 hidden = !showing,
                                 onBack = {
                                     focus.clearFocus()
@@ -132,24 +153,34 @@ private fun LiveSession(session: RingSession, onClose: () -> Unit) {
                         }
                     }
                     if (!showing) {
-                        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                            Overview(session, mission, onOpen = { opened = true }, onExit = onExit)
+                        CoveringSky(sunProgress(session.phase, session.missionIndex, session.missions.size)) {
+                            Overview(session, mission, sun, onOpen = { opened = true }, onExit = onExit)
                         }
                     }
                 }
-                Phase.SNOOZED -> Snoozed(session, onExit, onClose)
-                Phase.CHECK_WAIT -> CheckWait(session, onClose)
-                Phase.CHECK_ASK -> CheckAsk(session)
+                Phase.SNOOZED -> Snoozed(session, sun, onExit, onClose)
+                Phase.CHECK_WAIT -> CheckWait(session, sun, onClose)
+                Phase.CHECK_ASK -> CheckAsk(session, sun)
             }
         }
         // Not a dialog: its own window would let the volume keys through to the ringing sound.
-        if (panel) EmergencyPanel(session.alarm.evil, onBack = { exiting = false })
+        if (panel) {
+            CoveringSky(sunProgress(session.phase, session.missionIndex, session.missions.size)) {
+                EmergencyPanel(session.alarm.evil, onBack = { exiting = false })
+            }
+        }
     }
+}
+
+/** An opaque sky over what stays composed below; unlike a Surface it has to stop the touches itself. */
+@Composable
+private fun CoveringSky(progress: Float, content: @Composable () -> Unit) {
+    SunriseBackground(progress, Modifier.pointerInput(Unit) {}) { content() }
 }
 
 /** What there is to read in the middle (scrolls if it has to), what there is to press at the bottom. */
 @Composable
-private fun RingLayout(actions: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun RingLayout(actions: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -173,9 +204,23 @@ private fun RingLayout(actions: @Composable ColumnScope.() -> Unit, content: @Co
 }
 
 @Composable
-private fun Overview(session: RingSession, mission: MissionConfig?, onOpen: () -> Unit, onExit: () -> Unit) {
+internal fun sunBandModifier(big: Boolean = false): Modifier {
+    // Short phones give the room to the text and the buttons.
+    val short = LocalConfiguration.current.screenHeightDp < 700
+    val height = if (short) 80.dp else 132.dp
+    return Modifier.fillMaxWidth().height(if (big) height * 1.3f else height)
+}
+
+@Composable
+private fun Overview(
+    session: RingSession,
+    mission: MissionConfig?,
+    sun: State<Float>,
+    onOpen: () -> Unit,
+    onExit: (() -> Unit)?,
+) {
     val context = LocalContext.current
-    Sunrise()
+    val short = LocalConfiguration.current.screenHeightDp < 700
     RingLayout(
         actions = {
             if (mission == null) {
@@ -193,36 +238,32 @@ private fun Overview(session: RingSession, mission: MissionConfig?, onOpen: () -
                 val snooze = session.alarm.snooze
                 val minutes = Fa.num(snooze.minutesFor(session.snoozesUsed))
                 val left = Fa.num(snooze.maxCount - session.snoozesUsed)
-                OutlinedButton({ Engine.snooze(context) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text("$minutes دقیقه چرت · $left بار مونده", textAlign = TextAlign.Center)
-                }
+                SecondaryButton(
+                    "$minutes دقیقه چرت · $left بار مونده",
+                    { Engine.snooze(context) },
+                    Modifier.fillMaxWidth(),
+                )
             }
-            ExitButton(session.test, onExit)
+            if (onExit != null) ExitButton(session.test, onExit)
         },
     ) {
-        LiveClock()
+        SunBand(sun, sunBandModifier())
+        LiveClock(if (short) 72.sp else 96.sp)
         DateText()
         Spacer(Modifier.height(16.dp))
-        Text(
-            session.alarm.label.ifBlank { "د وخی!" },
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-        )
+        AlarmMessage(session.alarm)
         if (mission != null) {
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
             MissionCard(session, mission)
         }
         if (session.alarm.evil) {
-            Spacer(Modifier.height(12.dp))
-            Surface(
-                Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.errorContainer,
-            ) {
+            Spacer(Modifier.height(8.dp))
+            GlassCard {
                 Text(
                     "حالت بدجنس: چرت نداریم",
-                    Modifier.padding(12.dp),
+                    Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -231,30 +272,42 @@ private fun Overview(session: RingSession, mission: MissionConfig?, onOpen: () -
 }
 
 @Composable
+private fun AlarmMessage(alarm: Alarm) {
+    val title = alarm.message.ifBlank { alarm.label }.ifBlank { "د وخی!" }
+    Text(
+        title,
+        style = if (title.length <= 24) {
+            MaterialTheme.typography.displaySmall
+        } else {
+            MaterialTheme.typography.headlineMedium
+        },
+        textAlign = TextAlign.Center,
+    )
+    if (alarm.message.isNotBlank() && alarm.label.isNotBlank() && alarm.label != title) Detail(alarm.label)
+}
+
+@Composable
 private fun MissionCard(session: RingSession, mission: MissionConfig) {
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
+    GlassCard(highlight = true) {
         Row(
-            Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painterResource(mission.type.iconRes()),
-                contentDescription = null,
-                modifier = Modifier.size(36.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            Box(Modifier.size(52.dp).background(Dv.sun, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(mission.type.iconRes()),
+                    contentDescription = null,
+                    modifier = Modifier.size(30.dp),
+                    tint = Dv.colors.onSun,
+                )
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     missionNumber(session),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(mission.type.title(), style = MaterialTheme.typography.titleMedium)
+                Text(mission.type.title(), style = MaterialTheme.typography.titleLarge)
                 Text(
                     mission.summary(),
                     style = MaterialTheme.typography.bodyMedium,
@@ -272,13 +325,15 @@ private fun missionNumber(session: RingSession) =
 private fun MissionView(
     session: RingSession,
     mission: MissionConfig,
+    sun: State<Float>,
     hidden: Boolean,
     onBack: () -> Unit,
-    onExit: () -> Unit,
+    onExit: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val seed = session.seed
     val index = session.missionIndex
+    val isHidden by rememberUpdatedState(hidden)
     val scope = remember(seed, index) {
         MissionScope(
             seed = seed + index,
@@ -289,6 +344,8 @@ private fun MissionView(
                 val current = Store.state.value.session
                 if (current?.seed == seed && current.missionIndex == index) Engine.missionDone(context)
             },
+            // A mission left with "back" keeps reading its sensors; it must not mute the vibration.
+            onMotion = { if (!isHidden) Engine.motionSensing() },
         )
     }
     BackHandler(enabled = !hidden, onBack = onBack)
@@ -299,14 +356,16 @@ private fun MissionView(
         ) {
             IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "برگشت") }
             Column(Modifier.weight(1f)) {
-                LiveClock(style = MaterialTheme.typography.titleLarge)
+                LiveClock(24.sp)
                 Text(
                     missionNumber(session),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            ExitButton(session.test, onExit)
+            // Missions follow one another without the overview, so the climb has to show here too.
+            SunBand(sun, Modifier.padding(horizontal = 8.dp).size(width = 64.dp, height = 44.dp))
+            if (onExit != null) ExitButton(session.test, onExit)
         }
         key(seed, index) {
             MissionHost(mission, scope, Modifier.weight(1f).fillMaxWidth())
@@ -330,115 +389,101 @@ private fun EmergencyPanel(evil: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val seconds = if (evil) 60 else 20
     BackHandler(onBack = onBack)
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        RingLayout(
-            actions = {
-                HoldButton(
-                    text = "${Fa.num(seconds)} ثانیه نگه دار",
-                    spokenText = "شروع شمارش ${Fa.num(seconds)} ثانیه‌ای",
-                    seconds = seconds,
-                    prominent = false,
-                    onDone = { Engine.emergencyExit(context) },
-                )
-                MainButton("پشیمون شدم، برگردیم", onBack)
-            },
-        ) {
-            Text("خروج اضطراری", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(12.dp))
+    RingLayout(
+        actions = {
+            HoldButton(
+                text = "${Fa.num(seconds)} ثانیه نگه دار",
+                spokenText = "شروع شمارش ${Fa.num(seconds)} ثانیه‌ای",
+                seconds = seconds,
+                prominent = false,
+                onDone = { Engine.emergencyExit(context) },
+            )
+            MainButton("پشیمون شدم، برگردیم", onBack)
+        },
+    ) {
+        Text("خروج اضطراری", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(12.dp))
+        GlassCard {
             Detail("فقط برای وقتی که واقعاً نمی‌تونی مأموریت رو انجام بدی. اگه وسطش ول کنی، از اول شمرده می‌شه.")
-            Spacer(Modifier.height(8.dp))
             Detail("توی سابقه‌ات هم «خروج اضطراری» ثبت می‌شه.")
         }
     }
 }
 
 @Composable
-private fun Snoozed(session: RingSession, onExit: () -> Unit, onClose: () -> Unit) {
+private fun Snoozed(session: RingSession, sun: State<Float>, onExit: (() -> Unit)?, onClose: () -> Unit) {
     val context = LocalContext.current
     RingLayout(
         actions = {
             MainButton("بیدارم، تمومش کنیم") { Engine.endSnooze(context) }
             CloseButton(onClose)
-            ExitButton(test = false, onClick = onExit)
+            if (onExit != null) ExitButton(session.test, onExit)
         },
     ) {
-        Text("یه چرت کوچولو", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Countdown(session.nextAt)
-        Detail("ساعت ${clockText(session.nextAt)} دوباره صدات می‌کنم")
+        SunBand(sun, sunBandModifier())
+        Spacer(Modifier.height(12.dp))
+        Text("یه چرت کوچولو", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        GlassCard {
+            Countdown(session.nextAt, Modifier.align(Alignment.CenterHorizontally))
+            Detail("ساعت ${clockText(session.nextAt)} دوباره صدات می‌کنم")
+        }
     }
 }
 
 @Composable
-private fun CheckWait(session: RingSession, onClose: () -> Unit) {
+private fun CheckWait(session: RingSession, sun: State<Float>, onClose: () -> Unit) {
     RingLayout(actions = { CloseButton(onClose) }) {
+        SunBand(sun, sunBandModifier(big = true))
+        Spacer(Modifier.height(12.dp))
         Text("آفرین!", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
-        Detail("ساعت ${clockText(session.nextAt)} یه سر می‌زنم ببینم هنوز بیداری یا نه. دوباره نخوابی‌ها!")
+        GlassCard {
+            Detail("ساعت ${clockText(session.nextAt)} یه سر می‌زنم ببینم هنوز بیداری یا نه. دوباره نخوابی‌ها!")
+        }
     }
 }
 
 @Composable
-private fun CheckAsk(session: RingSession) {
+private fun CheckAsk(session: RingSession, sun: State<Float>) {
     val context = LocalContext.current
     RingLayout(
         actions = {
-            Button(
-                { Engine.confirmAwake(context) },
-                Modifier.fillMaxWidth().heightIn(min = 160.dp),
-                shape = MaterialTheme.shapes.extraLarge,
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 160.dp)
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .background(Dv.sun)
+                    .clickable(role = Role.Button) { Engine.confirmAwake(context) }
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text("آره، بیدارم", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+                Text(
+                    "آره، بیدارم",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = Dv.colors.onSun,
+                    textAlign = TextAlign.Center,
+                )
             }
         },
     ) {
-        Text("هنوز بیداری؟", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+        SunBand(sun, sunBandModifier())
+        Spacer(Modifier.height(12.dp))
+        Text("هنوز بیداری؟", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
         Countdown(session.nextAt)
         Detail("اگه تا اون موقع جواب ندی، زنگ دوباره می‌خوره")
     }
 }
 
 @Composable
-private fun Goodbye(ended: RingSession, onClose: () -> Unit) {
-    val close by rememberUpdatedState(onClose)
-    LaunchedEffect(Unit) {
-        delay(GOODBYE_MILLIS)
-        close()
-    }
-    val (title, detail) = remember { goodbyeText(ended) }
-    RingLayout(actions = { }) {
-        LiveClock()
-        DateText()
-        Spacer(Modifier.height(24.dp))
-        Text(title, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Detail(detail)
-    }
-}
-
-private fun goodbyeText(ended: RingSession): Pair<String, String> {
-    if (ended.test) return "آزمایش تموم شد" to "زنگ واقعی هم همین‌جوری بیدارت می‌کنه."
-    val history = Store.state.value.history
-    return when (history.lastOrNull { it.startedAt == ended.startedAt }?.outcome) {
-        Outcome.EMERGENCY -> "زنگ قطع شد" to "به اسم خروج اضطراری توی سابقه ثبت شد."
-        Outcome.MISSED -> "این بار نشد" to "زنگ جوابی نگرفت و خودش قطع شد. فردا از نو!"
-        else -> {
-            val streak = Stats.streak(history, ZoneId.systemDefault())
-            "صبح بخیر!" to
-                if (streak > 1) "${Fa.num(streak)} روز پشت سر هم پای زنگت بیدار شدی." else "شروع خوبیه، فردا هم همین‌جوری."
-        }
-    }
-}
-
-@Composable
 private fun MainButton(text: String, onClick: () -> Unit) {
-    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = MaterialTheme.shapes.large) {
-        Text(text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-    }
+    PrimaryButton(text, onClick, Modifier.fillMaxWidth().heightIn(min = 64.dp))
 }
 
 @Composable
 private fun CloseButton(onClose: () -> Unit) {
-    OutlinedButton(onClose, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("بستن صفحه") }
+    SecondaryButton("بستن صفحه", onClose, Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -448,31 +493,10 @@ private fun DateText() {
 }
 
 @Composable
-private fun Detail(text: String) = Text(
+internal fun Detail(text: String) = Text(
     text,
+    modifier = Modifier.fillMaxWidth(),
     style = MaterialTheme.typography.bodyLarge,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     textAlign = TextAlign.Center,
 )
-
-/** A faint sun that slowly comes up from below the screen. */
-@Composable
-private fun Sunrise() {
-    val color = MaterialTheme.colorScheme.primary
-    // Read only while drawing, so that a frame costs one draw and no recomposition.
-    val height = rememberInfiniteTransition(label = "sunrise").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse),
-        label = "height",
-    )
-    Canvas(Modifier.fillMaxSize()) {
-        val center = Offset(size.width / 2, size.height * (1.1f - 0.3f * height.value))
-        val radius = size.minDimension * 0.9f
-        drawCircle(
-            Brush.radialGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent), center, radius),
-            radius,
-            center,
-        )
-    }
-}

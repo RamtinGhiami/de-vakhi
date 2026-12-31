@@ -9,6 +9,8 @@ object SessionLogic {
     /** An alarm that was due this recently still rings after a reboot; older ones count as missed. */
     const val LATE_WINDOW = 30 * MINUTE
     const val CHECK_ANSWER_WINDOW = 100_000L
+    /** "Until the missions are done" still ends some time, so a forgotten phone does not ring for days. */
+    const val NEVER_LIMIT = 12 * 60
     private const val HISTORY_LIMIT = 400
 
     fun startSession(state: AppState, alarm: Alarm, now: Long, test: Boolean = false): AppState {
@@ -106,7 +108,8 @@ object SessionLogic {
     fun tick(state: AppState, now: Long): AppState {
         val s = state.session ?: return state
         if (s.phase == Phase.RINGING) {
-            val limit = if (s.test) 5 else state.settings.autoStopMinutes
+            val set = state.settings.autoStopMinutes
+            val limit = if (s.test) 5 else if (set > 0) set else NEVER_LIMIT
             val over = now - s.ringingSince - limit * MINUTE
             if (over < 0) return state
             // Long past its end means the phone was off, and what waited behind is stale as well.
@@ -162,7 +165,9 @@ object SessionLogic {
                 if (now - alarm.armedAt <= LATE_WINDOW) due += alarm else missed += alarm
                 if (alarm.days.isEmpty()) return@map alarm.copy(enabled = false, armedAt = 0)
             }
-            alarm.copy(armedAt = NextRing.of(alarm, now, zone) ?: 0)
+            // A one-time alarm whose date has gone by cannot ring any more.
+            if (NextRing.of(alarm, now, zone) == null) return@map alarm.copy(enabled = false, armedAt = 0)
+            alarm.copy(armedAt = NextRing.of(alarm, now, zone, state.settings.pauseUntil) ?: 0)
         }
         var next = state.copy(
             alarms = alarms,

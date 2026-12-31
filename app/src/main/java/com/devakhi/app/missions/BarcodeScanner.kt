@@ -8,6 +8,7 @@ import androidx.camera.core.CameraState
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -56,9 +57,28 @@ import java.util.concurrent.Executors
  */
 @Composable
 fun BarcodeScanner(onCode: (String) -> Unit, onFailure: () -> Unit, modifier: Modifier = Modifier) {
+    val report by rememberUpdatedState(onCode)
+    val reader = remember { CodeReader() }
+    CameraView(
+        analyze = { image -> reader.read(image)?.let { code -> { report(code) } } },
+        onFailure = onFailure,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The back camera with a torch button. [analyze] runs on a background thread, has to close the
+ * picture, and may return something to do on the main thread.
+ */
+@Composable
+internal fun CameraView(
+    analyze: (ImageProxy) -> (() -> Unit)?,
+    onFailure: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
-    val report by rememberUpdatedState(onCode)
+    val work by rememberUpdatedState(analyze)
     val fail by rememberUpdatedState(onFailure)
     var camera by remember { mutableStateOf<Camera?>(null) }
     var torch by remember { mutableStateOf(false) }
@@ -72,7 +92,7 @@ fun BarcodeScanner(onCode: (String) -> Unit, onFailure: () -> Unit, modifier: Mo
         fun failOnce(cause: Throwable?) {
             if (failed) return
             failed = true
-            Log.e("BarcodeScanner", "camera not available", cause)
+            Log.e("CameraView", "camera not available", cause)
             fail()
         }
         if (!MissionSupport.isGranted(context, MissionType.BARCODE)) {
@@ -81,15 +101,17 @@ fun BarcodeScanner(onCode: (String) -> Unit, onFailure: () -> Unit, modifier: Mo
         }
         val main = ContextCompat.getMainExecutor(context)
         val decoder = Executors.newSingleThreadExecutor()
-        val preview = Preview.Builder().build()
+        // Both at 4:3, so that the preview shows what the analysed picture holds.
+        val shape = ResolutionSelector.Builder()
+            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+        val preview = Preview.Builder().setResolutionSelector(shape.build()).build()
         val size = ResolutionStrategy(Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)
         val analysis = ImageAnalysis.Builder()
-            .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(size).build())
+            .setResolutionSelector(shape.setResolutionStrategy(size).build())
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .build()
-        val reader = CodeReader()
         analysis.setAnalyzer(decoder) { image ->
-            reader.read(image)?.let { code -> main.execute { if (isActive) report(code) } }
+            work(image)?.let { done -> main.execute { if (isActive) done() } }
         }
         val onState = Observer<CameraState> { state ->
             val error = state.error

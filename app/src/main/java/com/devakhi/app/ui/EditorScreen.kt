@@ -29,17 +29,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +57,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.devakhi.app.core.Alarm
 import com.devakhi.app.core.MissionConfig
 import com.devakhi.app.core.MissionType
+import com.devakhi.app.core.NextRing
 import com.devakhi.app.core.Sounds
 import com.devakhi.app.core.Store
 import com.devakhi.app.engine.Engine
@@ -66,12 +66,27 @@ import com.devakhi.app.missions.BarcodeScanner
 import com.devakhi.app.missions.MissionHost
 import com.devakhi.app.missions.MissionScope
 import com.devakhi.app.missions.MissionSupport
+import com.devakhi.app.missions.PhotoCapture
 import com.devakhi.app.missions.title
+import com.devakhi.app.ui.design.PrimaryButton
+import com.devakhi.app.ui.design.SectionCard
+import com.devakhi.app.ui.design.SettingRow
+import com.devakhi.app.ui.design.SunSheet
+import com.devakhi.app.ui.design.SunriseBackground
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 
 /** A change to the draft. Sections send changes, not whole alarms, so that two at once both count. */
 internal typealias EditorUpdate = ((Alarm) -> Alarm) -> Unit
+
+private enum class EditorSection(val title: String) {
+    DAYS("کِی زنگ بزنه؟"),
+    MISSIONS("برای خاموش کردن باید…"),
+    SOUND("صدا"),
+    SNOOZE("چرت"),
+    EXTRAS("بیشتر"),
+}
 
 @Composable
 fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
@@ -83,9 +98,10 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
 
     var draft by rememberSaveable(stateSaver = AlarmSaver) { mutableStateOf(initial) }
     val update: EditorUpdate = { change -> draft = change(draft) }
+    var section by rememberSaveable { mutableStateOf<EditorSection?>(null) }
     var openMission by rememberSaveable { mutableStateOf<MissionType?>(null) }
     var trying by rememberSaveable { mutableStateOf<MissionType?>(null) }
-    var scanning by rememberSaveable { mutableStateOf(false) }
+    var registering by rememberSaveable { mutableStateOf<MissionType?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -104,8 +120,9 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
         val name = asked
         asked = null
         if (granted) {
-            val unscanned = draft.missions.any { it.type == MissionType.BARCODE && it.barcode == null }
-            if (name == Manifest.permission.CAMERA && unscanned) scanning = true
+            if (name == Manifest.permission.CAMERA) {
+                registering = draft.missions.firstOrNull { it.unregistered }?.type
+            }
         } else if (mayBeBlocked && name != null && activity?.shouldShowRequestPermissionRationale(name) == false) {
             // Android did not even show its dialog, so the settings page is the only way left.
             openAppSettings(context)
@@ -115,6 +132,20 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
         asked = name
         mayBeBlocked = again && activity?.shouldShowRequestPermissionRationale(name) == false
         permission.launch(name)
+    }
+    fun add(type: MissionType) {
+        picking = false
+        update { it.copy(missions = it.missions + MissionConfig(type)) }
+        openMission = type
+        val needed = MissionSupport.permission(type)
+        when {
+            needed != null && !hasPermission(context, needed) -> ask(needed, again = false)
+            MissionConfig(type).unregistered -> registering = type
+        }
+    }
+    fun register(type: MissionType) {
+        val needed = MissionSupport.permission(type)
+        if (needed != null && !hasPermission(context, needed)) ask(needed, again = true) else registering = type
     }
 
     var playing by remember { mutableStateOf<String?>(null) }
@@ -148,6 +179,17 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
             }
         }
     }
+    fun registered(type: MissionType, message: String, change: (MissionConfig) -> MissionConfig) {
+        // The camera may report more than once.
+        if (registering != type) return
+        registering = null
+        update { it.withMission(type, change) }
+        messages?.show(message)
+    }
+    fun cameraFailed() {
+        registering = null
+        messages?.show("دوربین باز نشد")
+    }
 
     val tried = draft.missions.firstOrNull { it.type == trying }
     when {
@@ -159,20 +201,22 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
             },
             onClose = { trying = null },
         )
-        scanning -> EditorScan(
-            onCode = { code ->
-                if (scanning) {
-                    scanning = false
-                    update { it.withMission(MissionType.BARCODE) { mission -> mission.copy(barcode = code) } }
-                    messages?.show("بارکد ثبت شد")
-                }
-            },
-            onFailure = {
-                scanning = false
-                messages?.show("دوربین باز نشد")
-            },
-            onClose = { scanning = false },
-        )
+        registering == MissionType.BARCODE -> EditorFullScreen("اسکن بارکد", { registering = null }) {
+            EditorRegisterHint("یه چیزی رو اسکن کن که از تخت دوره؛ مثلاً پشت خمیردندون. صبح باید بری سراغ همون.")
+            BarcodeScanner(
+                { code -> registered(MissionType.BARCODE, "بارکد ثبت شد") { it.copy(barcode = code) } },
+                ::cameraFailed,
+                Modifier.fillMaxWidth().weight(1f),
+            )
+        }
+        registering == MissionType.PHOTO -> EditorFullScreen("عکس از جای مشخص", { registering = null }) {
+            EditorRegisterHint("از یه جایی دور از تخت عکس بگیر؛ مثلاً روشویی. صبح باید از همون‌جا عکس بگیری.")
+            PhotoCapture(
+                { file: String -> registered(MissionType.PHOTO, "عکس ثبت شد") { it.copy(photo = file) } },
+                ::cameraFailed,
+                Modifier.fillMaxWidth().weight(1f),
+            )
+        }
         else -> {
             fun leave() {
                 if (draft == initial) onClose() else leaving = true
@@ -193,52 +237,26 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
                     }
                 },
                 onSave = {
-                    val id = saveDraft(context, draft)
-                    messages?.show(armedMessage(id))
-                    onClose()
+                    val now = System.currentTimeMillis()
+                    val zone = ZoneId.systemDefault()
+                    if (NextRing.of(draft.copy(enabled = true, skipUntil = 0), now, zone) == null) {
+                        messages?.show("این تاریخ و ساعت گذشته؛ عوضش کن")
+                    } else {
+                        val id = saveDraft(context, draft)
+                        messages?.show(armedMessage(id))
+                        onClose()
+                    }
                 },
             ) {
                 EditorTimeCard(draft, update)
-                EditorDaysCard(draft.days) { days -> update { it.copy(days = days) } }
-                EditorCard("اسم زنگ") {
-                    OutlinedTextField(
-                        value = draft.label,
-                        onValueChange = { text -> update { it.copy(label = text.take(40)) } },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("مثلاً: پاشو، کلاس داری") },
-                        singleLine = true,
-                    )
-                }
-                EditorMissionsCard(
-                    draft = draft,
-                    open = openMission,
-                    permissionCheck = permissionCheck,
-                    onOpen = { openMission = it },
-                    update = update,
-                    onAdd = { picking = true },
-                    onTry = {
-                        play(null)
-                        trying = it
-                    },
-                    onScan = { scanning = true },
-                    onAllow = { ask(it, again = true) },
-                )
-                EditorSoundCard(
-                    draft = draft,
-                    update = update,
-                    playing = playing,
-                    onPlay = ::play,
-                    importing = importing,
-                    onPickFile = {
-                        play(null)
-                        runCatching { filePicker.launch(arrayOf("audio/*")) }
-                            .onFailure { messages?.show("برنامه‌ای برای انتخاب فایل پیدا نشد") }
-                    },
-                )
-                EditorSnoozeCard(draft, update)
-                EditorEvilCard(draft.evil) { on -> update { it.copy(evil = on) } }
-                EditorWakeCheckCard(draft.wakeCheckMinutes) { minutes ->
-                    update { it.copy(wakeCheckMinutes = minutes) }
+                SectionCard(title = null) {
+                    EditorRow("روزها", daysSummary(draft)) { section = EditorSection.DAYS }
+                    EditorRow("مأموریت‌ها", missionsSummary(draft, permissionCheck)) {
+                        section = EditorSection.MISSIONS
+                    }
+                    EditorRow("صدا", soundSummary(draft)) { section = EditorSection.SOUND }
+                    EditorRow("چرت", snoozeSummary(draft)) { section = EditorSection.SNOOZE }
+                    EditorRow("بیشتر", extrasSummary(draft)) { section = EditorSection.EXTRAS }
                 }
                 if (initial.id != 0) {
                     TextButton(
@@ -247,25 +265,56 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
                     ) { Text("حذف زنگ", color = MaterialTheme.colorScheme.error) }
                 }
             }
+            section?.let { open ->
+                fun close() {
+                    play(null)
+                    picking = false
+                    section = null
+                }
+                SunSheet(::close, if (picking) "با چی بیدارت کنم؟" else open.title) {
+                    when (open) {
+                        EditorSection.DAYS -> EditorDaysContent(draft, update)
+                        EditorSection.MISSIONS -> if (picking) {
+                            EditorMissionPicker(draft.missions.map { it.type }, ::add)
+                            TextButton(onClick = { picking = false }) { Text("برگشت") }
+                        } else {
+                            EditorMissionsContent(
+                                draft = draft,
+                                open = openMission,
+                                permissionCheck = permissionCheck,
+                                onOpen = { openMission = it },
+                                update = update,
+                                onAdd = { picking = true },
+                                onPick = ::add,
+                                onTry = {
+                                    play(null)
+                                    trying = it
+                                },
+                                onRegister = ::register,
+                                onAllow = { ask(it, again = true) },
+                            )
+                        }
+                        EditorSection.SOUND -> EditorSoundContent(
+                            draft = draft,
+                            update = update,
+                            playing = playing,
+                            onPlay = ::play,
+                            importing = importing,
+                            onPickFile = {
+                                play(null)
+                                runCatching { filePicker.launch(arrayOf("audio/*")) }
+                                    .onFailure { messages?.show("برنامه‌ای برای انتخاب فایل پیدا نشد") }
+                            },
+                        )
+                        EditorSection.SNOOZE -> EditorSnoozeContent(draft, update)
+                        EditorSection.EXTRAS -> EditorExtrasContent(draft, update)
+                    }
+                    PrimaryButton("باشه", ::close, Modifier.fillMaxWidth())
+                }
+            }
         }
     }
 
-    if (picking) {
-        EditorMissionPicker(
-            added = draft.missions.map { it.type },
-            onPick = { type ->
-                picking = false
-                update { it.copy(missions = it.missions + MissionConfig(type)) }
-                openMission = type
-                val needed = MissionSupport.permission(type)
-                when {
-                    needed != null && !hasPermission(context, needed) -> ask(needed, again = false)
-                    type == MissionType.BARCODE -> scanning = true
-                }
-            },
-            onDismiss = { picking = false },
-        )
-    }
     if (leaving) {
         ConfirmDialog(
             title = "بدون ذخیره می‌ری؟",
@@ -296,6 +345,8 @@ private fun saveDraft(context: Context, draft: Alarm): Int {
     val alarm = draft.copy(
         enabled = true,
         label = draft.label.trim(),
+        message = draft.message.trim(),
+        date = draft.date.takeIf { draft.days.isEmpty() },
         customSoundFile = draft.customSoundFile.takeIf { custom },
         customSoundName = draft.customSoundName.takeIf { custom },
     )
@@ -307,6 +358,20 @@ private fun saveDraft(context: Context, draft: Alarm): Int {
 private fun openAppSettings(context: Context) {
     val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
     runCatching { context.startActivity(page) }
+}
+
+@Composable
+private fun EditorRow(title: String, summary: String, onClick: () -> Unit) {
+    SettingRow(title, summary = summary, onClick = onClick)
+}
+
+@Composable
+private fun EditorRegisterHint(text: String) {
+    Text(
+        text,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.bodyLarge,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -321,49 +386,55 @@ private fun EditorForm(
     onSave: () -> Unit,
     sections: @Composable () -> Unit,
 ) {
-    Scaffold(
-        modifier = Modifier.imePadding(),
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (isNew) "زنگ جدید" else "ویرایش زنگ",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "برگشت")
-                    }
-                },
-                actions = {
-                    TextButton(onClick = onTest, enabled = ready) { Text("آزمایش ۱۰ ثانیه‌ای") }
-                },
-            )
-        },
-        bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Button(
-                    onClick = onSave,
-                    modifier = Modifier
+    SunriseBackground(progress = 0f) {
+        Scaffold(
+            modifier = Modifier.imePadding(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            if (isNew) "زنگ جدید" else "ویرایش زنگ",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "برگشت")
+                        }
+                    },
+                    actions = {
+                        TextButton(onClick = onTest, enabled = ready) { Text("آزمایش ۱۰ ثانیه‌ای") }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
+                )
+            },
+            bottomBar = {
+                PrimaryButton(
+                    "ذخیره",
+                    onSave,
+                    Modifier
                         .windowInsetsPadding(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                         )
                         .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp),
+                        .fillMaxWidth(),
                     enabled = ready,
-                ) { Text("ذخیره") }
-            }
-        },
-        snackbarHost = { MessagesHost() },
-    ) { inner ->
-        Column(
-            Modifier.fillMaxSize().padding(inner).verticalScroll(scroll).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) { sections() }
+                )
+            },
+            snackbarHost = { MessagesHost() },
+        ) { inner ->
+            Column(
+                Modifier.fillMaxSize().padding(inner).verticalScroll(scroll).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) { sections() }
+        }
     }
 }
 
@@ -379,29 +450,19 @@ private fun EditorTrial(mission: MissionConfig, onDone: () -> Unit, onClose: () 
 }
 
 @Composable
-private fun EditorScan(onCode: (String) -> Unit, onFailure: () -> Unit, onClose: () -> Unit) {
-    EditorFullScreen("اسکن بارکد", onClose) {
-        Text(
-            "یه چیزی رو اسکن کن که از تخت دوره؛ مثلاً پشت خمیردندون. صبح باید بری سراغ همون.",
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        BarcodeScanner(onCode, onFailure, Modifier.fillMaxWidth().weight(1f))
-    }
-}
-
-@Composable
 private fun EditorFullScreen(
     title: String,
     onClose: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BackHandler(onBack = onClose)
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "بستن") }
-            Text(title, style = MaterialTheme.typography.titleLarge)
+    SunriseBackground(progress = 0f) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "بستن") }
+                Text(title, style = MaterialTheme.typography.titleLarge)
+            }
+            content()
         }
-        content()
     }
 }

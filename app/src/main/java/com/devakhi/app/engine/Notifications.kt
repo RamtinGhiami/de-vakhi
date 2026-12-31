@@ -25,11 +25,14 @@ object Notifications {
     const val RING_ID = 1
     private const val SESSION_ID = 2
     private const val MISSED_BASE = 1000
+    private const val BEDTIME_ID = 3
+    private const val UPCOMING_ID = 4
 
     const val CHANNEL_RING = "ring"
     const val CHANNEL_CHECK = "check"
     private const val CHANNEL_SNOOZE = "snooze"
     private const val CHANNEL_MISSED = "missed"
+    private const val CHANNEL_NOTICE = "notice"
 
     fun createChannels(context: Context) {
         // The ring channel is silent on purpose: RingPlayer makes the sound.
@@ -44,7 +47,8 @@ object Notifications {
         }
         val snooze = NotificationChannel(CHANNEL_SNOOZE, "چرت", NotificationManager.IMPORTANCE_LOW)
         val missed = NotificationChannel(CHANNEL_MISSED, "زنگ‌های ازدست‌رفته", NotificationManager.IMPORTANCE_DEFAULT)
-        manager(context).createNotificationChannels(listOf(ring, check, snooze, missed))
+        val notice = NotificationChannel(CHANNEL_NOTICE, "یادآور خواب و زنگ بعدی", NotificationManager.IMPORTANCE_DEFAULT)
+        manager(context).createNotificationChannels(listOf(ring, check, snooze, missed, notice))
     }
 
     fun ringing(context: Context, session: RingSession?): Notification {
@@ -112,6 +116,21 @@ object Notifications {
             .setContentIntent(mainScreen(context))
             .build(),
     )
+
+    fun notice(context: Context, bedtime: Boolean, ringAt: Long) = manager(context).notify(
+        if (bedtime) BEDTIME_ID else UPCOMING_ID,
+        base(context, CHANNEL_NOTICE)
+            .setContentTitle(if (bedtime) "وقت خوابه" else "زنگ بعدی ساعت ${clock(ringAt)}")
+            .setContentText(if (bedtime) "زنگت ساعت ${clock(ringAt)} می‌خوره؛ شب بخیر" else "اگه زودتر بیدار شدی، از برنامه خاموشش کن")
+            .setAutoCancel(true)
+            .setContentIntent(mainScreen(context))
+            .build(),
+    )
+
+    fun cancelNotices(context: Context) {
+        manager(context).cancel(BEDTIME_ID)
+        manager(context).cancel(UPCOMING_ID)
+    }
 
     private fun base(context: Context, channel: String) = NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notification)

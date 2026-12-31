@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -27,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
@@ -35,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import com.devakhi.app.R
 import com.devakhi.app.core.Fa
 import com.devakhi.app.core.MissionConfig
+import com.devakhi.app.ui.design.Dv
+import com.devakhi.app.ui.design.GlassCard
 import kotlin.random.Random
 
 private const val TRIES = 3
@@ -47,57 +54,100 @@ internal fun MathMission(config: MissionConfig, scope: MissionScope, room: Dp) {
     var solved by remember { mutableIntStateOf(0) }
     var wrong by remember { mutableIntStateOf(0) }
     var entry by remember { mutableStateOf("") }
+    var negative by remember { mutableStateOf(false) }
     var hint by remember { mutableStateOf("") }
     val problem = remember(index) { MathProblems.generate(config.difficulty, Random(scope.seed + index)) }
 
-    fun submit() {
-        val answer = entry.toIntOrNull() ?: return
+    fun next(message: String) {
         entry = ""
+        negative = false
+        wrong = 0
+        index++
+        hint = message
+    }
+
+    fun submit() {
+        val size = entry.toIntOrNull() ?: return
+        val answer = if (negative) -size else size
+        entry = ""
+        negative = false
         if (answer == problem.answer) {
             solved++
-            wrong = 0
-            if (solved >= config.count) {
-                scope.onDone()
-            } else {
-                index++
-                hint = "آفرین! بعدی"
-            }
+            if (solved >= config.count) scope.onDone() else next("آفرین! بعدی")
             return
         }
         wrong++
         if (wrong >= TRIES) {
-            wrong = 0
-            index++
-            hint = "عیب نداره، یکی دیگه رو امتحان کن"
+            next("عیب نداره، یکی دیگه رو امتحان کن")
         } else {
             hint = "نه، یه بار دیگه حساب کن"
         }
     }
 
     RoundHeader("مسئلهٔ", solved, config.count)
-    Text(
-        Fa.digits(problem.expression),
-        style = MaterialTheme.typography.displaySmall.copy(textDirection = TextDirection.Ltr),
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+    GlassCard {
+        val prompt = problem.prompt
+        if (prompt == null) {
+            Text(
+                Fa.digits(problem.expression),
+                style = MaterialTheme.typography.displaySmall.copy(textDirection = TextDirection.Ltr),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            Text(
+                prompt.question(),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            MathFormula(prompt)
+        }
+    }
+    Hint(hint, warning = wrong > 0)
+    Row(
+        Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
-            // The advice only appears while nothing is typed, so it can share the answer's place.
-            if (entry.isEmpty()) {
-                Hint(hint.ifEmpty { "جواب چنده؟" }, warning = wrong > 0)
-            } else {
-                Text(Fa.digits(entry), style = MaterialTheme.typography.headlineLarge)
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = Dv.colors.glassQuiet,
+            modifier = Modifier.weight(1f),
+        ) {
+            Box(Modifier.heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
+                if (entry.isEmpty() && !negative) {
+                    Text(
+                        "جواب؟",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                } else {
+                    Text(
+                        (if (negative) "−" else "") + Fa.digits(entry),
+                        style = MaterialTheme.typography.headlineLarge.copy(textDirection = TextDirection.Ltr),
+                    )
+                }
             }
+        }
+        IconButton(
+            onClick = {
+                if (entry.isNotEmpty()) {
+                    scope.onActivity()
+                    entry = entry.dropLast(1)
+                } else {
+                    negative = false
+                }
+            },
+            modifier = Modifier.size(56.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_mission_backspace), contentDescription = "پاک کن")
         }
     }
     Keypad(
-        // Everything else, the gaps between the keys included, takes about 236 dp.
-        keyHeight = ((room - 236.dp) / 4).coerceIn(48.dp, 64.dp),
+        // Everything else, the gaps included, takes about 340 dp; the mission scrolls if that is not enough.
+        keyHeight = ((room - 340.dp) / 4).coerceIn(48.dp, 64.dp),
         canSubmit = entry.isNotEmpty(),
         onDigit = {
             if (entry.length < MAX_DIGITS) {
@@ -105,15 +155,16 @@ internal fun MathMission(config: MissionConfig, scope: MissionScope, room: Dp) {
                 entry += it
             }
         },
-        onDelete = {
-            if (entry.isNotEmpty()) scope.onActivity()
-            entry = entry.dropLast(1)
-        },
+        onSign = { negative = !negative },
         onSubmit = {
             if (entry.isNotEmpty()) scope.onActivity()
             submit()
         },
     )
+    // No onActivity: skipping around must not keep the alarm quiet.
+    TextButton(onClick = { next("") }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text("یه سؤال دیگه")
+    }
 }
 
 @Composable
@@ -121,10 +172,10 @@ private fun Keypad(
     keyHeight: Dp,
     canSubmit: Boolean,
     onDigit: (Int) -> Unit,
-    onDelete: () -> Unit,
+    onSign: () -> Unit,
     onSubmit: () -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val glass = Dv.colors.glass
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(
             Modifier.widthIn(max = 360.dp).fillMaxWidth(),
@@ -136,11 +187,15 @@ private fun Keypad(
                 }
             }
             KeyRow {
-                Key(keyHeight, colors.surfaceContainerHigh, onDelete) {
-                    Icon(painterResource(R.drawable.ic_mission_backspace), contentDescription = "پاک کن")
+                Key(keyHeight, glass, onSign) {
+                    Text(
+                        "±",
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.semantics { contentDescription = "منفی یا مثبت" },
+                    )
                 }
                 DigitKey(0, keyHeight, onDigit)
-                Key(keyHeight, if (canSubmit) colors.primary else colors.surfaceContainerHigh, onSubmit) {
+                Key(keyHeight, if (canSubmit) MaterialTheme.colorScheme.primary else glass, onSubmit) {
                     Icon(Icons.Default.Check, contentDescription = "ثبت جواب")
                 }
             }
@@ -154,7 +209,7 @@ private fun KeyRow(content: @Composable RowScope.() -> Unit) =
 
 @Composable
 private fun RowScope.DigitKey(digit: Int, height: Dp, onDigit: (Int) -> Unit) =
-    Key(height, MaterialTheme.colorScheme.surfaceContainer, { onDigit(digit) }) {
+    Key(height, Dv.colors.glass, { onDigit(digit) }) {
         Text(Fa.num(digit), style = MaterialTheme.typography.headlineMedium)
     }
 
@@ -164,6 +219,11 @@ private fun RowScope.Key(height: Dp, color: Color, onClick: () -> Unit, content:
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         color = color,
+        contentColor = if (color == MaterialTheme.colorScheme.primary) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
         modifier = Modifier.weight(1f).height(height),
     ) {
         Column(

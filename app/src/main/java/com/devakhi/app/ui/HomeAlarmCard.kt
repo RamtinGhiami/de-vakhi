@@ -1,24 +1,22 @@
 package com.devakhi.app.ui
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,22 +26,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.devakhi.app.core.Alarm
 import com.devakhi.app.core.Fa
 import com.devakhi.app.missions.iconRes
-import com.devakhi.app.missions.summary
+import com.devakhi.app.missions.title
+import com.devakhi.app.ui.design.BigTime
+import com.devakhi.app.ui.design.DayDots
+import com.devakhi.app.ui.design.GlassCard
 
+/** A compact card, so that at least five fit on a screen. */
 @Composable
 internal fun HomeAlarmCard(
     alarm: Alarm,
     now: Long,
+    /** Null outside multi-select. */
+    picked: Boolean?,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onEnabled: (Boolean) -> Unit,
     onSkip: () -> Unit,
     onUndoSkip: () -> Unit,
@@ -53,93 +60,83 @@ internal fun HomeAlarmCard(
     val colors = MaterialTheme.colorScheme
     val time = Fa.time(alarm.hour, alarm.minute)
     val skipping = alarm.enabled && alarm.skipUntil > now
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
+    val tone = if (alarm.enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.75f)
+    GlassCard(
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.large)
+            .combinedClickable(onLongClickLabel = "انتخاب چندتایی", onLongClick = onLongClick, onClick = onClick)
+            .semantics { if (picked != null) stateDescription = if (picked) "انتخاب شده" else "انتخاب نشده" },
+        active = alarm.enabled,
+        highlight = picked == true,
+        contentPadding = PaddingValues(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 8.dp),
     ) {
-        Column(
-            Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    time,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.displaySmall.copy(textDirection = TextDirection.Ltr),
-                    color = if (alarm.enabled) colors.onSurface else colors.onSurfaceVariant,
-                    // "Start" would follow the LTR text and move the time away from its label.
-                    textAlign = TextAlign.Right,
-                    maxLines = 1,
-                )
-                Switch(
-                    checked = alarm.enabled,
-                    onCheckedChange = onEnabled,
-                    modifier = Modifier.semantics { contentDescription = "زنگ ساعت $time" },
-                )
-                HomeAlarmMenu(
-                    canSkip = alarm.enabled && alarm.days.isNotEmpty(),
-                    skipping = skipping,
-                    onSkip = onSkip,
-                    onUndoSkip = onUndoSkip,
-                    onCopy = onCopy,
-                    onDelete = onDelete,
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BigTime(alarm.hour, alarm.minute, size = 34.sp, color = tone)
+                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                    Text(
+                        alarm.label.ifBlank { daysSummary(alarm) },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = tone,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    HomeMissions(alarm, if (skipping) "${dayWord(alarm.skipUntil, now)} رد می‌شه" else null)
+                }
+                if (picked != null) {
+                    Checkbox(checked = picked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+                } else {
+                    Switch(
+                        checked = alarm.enabled,
+                        onCheckedChange = onEnabled,
+                        modifier = Modifier.semantics { contentDescription = "زنگ ساعت $time" },
+                    )
+                    HomeAlarmMenu(
+                        canSkip = alarm.enabled && alarm.days.isNotEmpty(),
+                        skipping = skipping,
+                        onSkip = onSkip,
+                        onUndoSkip = onUndoSkip,
+                        onCopy = onCopy,
+                        onDelete = onDelete,
+                    )
+                }
             }
-            if (alarm.label.isNotBlank()) Text(alarm.label, style = MaterialTheme.typography.titleMedium)
-            Text(
-                Fa.days(alarm.days),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-            )
-            if (skipping) {
-                Text(
-                    "زنگ ${dayWord(alarm.skipUntil, now)} رد می‌شه",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.tertiary,
-                )
+            if (alarm.days.isEmpty()) {
+                Text(daysSummary(alarm), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            } else {
+                DayDots(alarm.days, active = alarm.enabled)
             }
-            HomeMissions(alarm)
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HomeMissions(alarm: Alarm) {
-    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    val style = MaterialTheme.typography.bodyMedium
-    FlowRow(
-        modifier = Modifier.padding(top = 4.dp, end = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (alarm.missions.isEmpty()) Text("بدون مأموریت", style = style, color = quiet)
-        if (alarm.randomMission && alarm.missions.size > 1) Text("یکی شانسی از:", style = style, color = quiet)
+private fun HomeMissions(alarm: Alarm, note: String?) {
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.labelMedium
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         alarm.missions.forEach { mission ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painterResource(mission.type.iconRes()),
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 6.dp).size(20.dp),
-                    tint = MaterialTheme.colorScheme.secondary,
-                )
-                Text(mission.summary(), style = style, color = quiet)
-            }
+            Icon(
+                painterResource(mission.type.iconRes()),
+                contentDescription = mission.type.title(),
+                modifier = Modifier.size(18.dp),
+                tint = colors.secondary,
+            )
         }
-        if (alarm.evil) {
-            Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                shape = MaterialTheme.shapes.extraSmall,
-            ) {
-                Text(
-                    "بدجنس",
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
+        val words = listOfNotNull(
+            note,
+            if (alarm.evil) "بدجنس" else null,
+            if (alarm.randomMission && alarm.missions.size > 1) "شانسی" else null,
+            if (alarm.missions.isEmpty()) "بدون مأموریت" else null,
+        )
+        if (words.isNotEmpty()) {
+            Text(
+                words.joinToString(" · "),
+                style = style,
+                color = if (note != null) colors.tertiary else colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
