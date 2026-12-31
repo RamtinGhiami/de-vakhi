@@ -30,7 +30,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private const val PROJECT = "https://ramtinghiami.github.io/de-vakhi/"
+private val invitationUrl get() = if (com.devakhi.app.BuildConfig.BAZAAR)
+    "https://cafebazaar.ir/app/${com.devakhi.app.BuildConfig.APPLICATION_ID}" else SITE
 
 @Composable
 internal fun ChallengeCard(history: List<HistoryEntry>, now: Long) {
@@ -54,7 +55,7 @@ internal fun ChallengeCard(history: List<HistoryEntry>, now: Long) {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = if (picture) "image/png" else "text/plain"
                     val invite = localText("چالش ${Fa.num(selected.goal)} روز $rule در یک هفته. با من همراه می‌شی؟", "Join my weekly challenge: ${Fa.num(selected.goal)} days of $rule.")
-                    putExtra(Intent.EXTRA_TEXT, "${selected.slogan}\n$invite\n$PROJECT")
+                    putExtra(Intent.EXTRA_TEXT, "${selected.slogan}\n$invite\n$invitationUrl")
                 }
                 if (picture) {
                     val uri = withContext(Dispatchers.IO) { makeCard(context, selected, days) }

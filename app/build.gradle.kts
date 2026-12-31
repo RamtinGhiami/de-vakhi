@@ -20,8 +20,10 @@ android {
         applicationId = "com.devakhi.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0-beta"
+        versionCode = 3
+        versionName = "1.1.1"
+        val bazaar = providers.gradleProperty("bazaar").orNull == "true"
+        buildConfigField("boolean", "BAZAAR", bazaar.toString())
         // The weekly board. Empty hides the feature.
         buildConfigField("String", "SERVER", "\"${providers.gradleProperty("devakhi.server").getOrElse("")}\"")
     }

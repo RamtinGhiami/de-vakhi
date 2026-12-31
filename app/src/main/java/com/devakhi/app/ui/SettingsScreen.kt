@@ -87,6 +87,7 @@ fun SettingsScreen(onOpenHealth: () -> Unit) {
         ) {
             Text(localText("تنظیمات", "Settings"), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             ChoiceChips(listOf(false to "فارسی", true to "English"), settings.english, { value -> change { it.copy(english = value) } })
+            PrivacyButton()
             HealthLink(onOpenHealth)
             PauseSection(settings.pauseUntil)
 
@@ -185,7 +186,7 @@ fun SettingsScreen(onOpenHealth: () -> Unit) {
             }
             SectionCard(localText("د وخی!", "De Vakhi!")) {
                 SupportNote(localText("«د وخی!» به اصفهانی یعنی پاشو دیگه!", "De Vakhi means Get up! in the Isfahan dialect."))
-                SupportNote(localText("داده‌ها روی دستگاه ذخیره می‌شوند. هواشناسی و رتبه‌بندی اختیاری‌اند. در بخش آمار می‌توانید کارت پیشرفت خود را به اشتراک بگذارید.", "Data stays on your device. Weather and leaderboard are optional. Share a progress card from Progress."))
+                ProjectLinks()
                 SupportNote(localText("نسخهٔ ${Fa.digits(BuildConfig.VERSION_NAME)}", "Version ${Fa.digits(BuildConfig.VERSION_NAME)}"))
             }
         }

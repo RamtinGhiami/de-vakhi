@@ -155,6 +155,7 @@ private fun Walkthrough() {
 private fun Permissions() {
     PageTitle(localText("مجوزهای دستگاه", "Device permissions"))
     SupportNote(localText("این موارد در بخش «سلامت زنگ» نیز در دسترس هستند.", "You can review these later in Alarm health."))
+    PrivacyButton()
     HealthItems()
 }
 
