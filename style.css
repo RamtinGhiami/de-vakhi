@@ -9,3 +9,6 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(42px,4.7vw,72px);line-height:1.55;margin:
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media(prefers-reduced-motion:no-preference){.phone{animation:appear .65s ease-out}@keyframes appear{from{transform:translateY(22px);opacity:.2}}}
 
 .brand img{border-radius:28%}
+
+.actions{flex-wrap:wrap;gap:14px}.source{border:1px solid #ffffff78;border-radius:14px;padding:12px 19px;font-weight:bold;font-size:16px;background:#08131f7a}
+@media(max-width:480px){.actions{gap:9px}.source,.btn{font-size:14px;padding:10px 12px}#share{font-size:14px}}
