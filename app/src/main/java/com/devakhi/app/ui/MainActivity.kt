@@ -1,6 +1,19 @@
 package com.devakhi.app.ui
 
 import android.os.Bundle
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -43,7 +56,6 @@ import com.devakhi.app.core.Store
 import com.devakhi.app.engine.Engine
 import com.devakhi.app.ring.RingActivity
 import com.devakhi.app.ui.design.AppSystemBars
-import com.devakhi.app.ui.design.Dv
 import com.devakhi.app.ui.design.SunriseBackground
 
 class MainActivity : ComponentActivity() {
@@ -102,54 +114,94 @@ private fun MainContent(state: AppState) {
     val tabStates = rememberSaveableStateHolder()
 
     CompositionLocalProvider(LocalMessages provides messages) {
-        when {
-            edited != null -> EditorScreen(initial = edited, onClose = { editing = null })
-            health -> {
-                BackHandler { health = false }
-                HealthScreen(onBack = { health = false })
-            }
-            else -> {
-                BackHandler(enabled = tab != MainTab.ALARMS) { tab = MainTab.ALARMS }
-                MainTabs(tab, onTab = { tab = it }) {
-                    tabStates.SaveableStateProvider(tab.name) {
-                        when (tab) {
-                            MainTab.ALARMS -> HomeScreen(
-                                state = state,
-                                now = rememberNow(state.alarms),
-                                onEdit = { editing = encodeAlarm(it) },
-                                onAdd = { editing = encodeAlarm(Alarm(hour = 7, minute = 0)) },
-                                onOpenHealth = { health = true },
-                            )
-                            MainTab.STATS -> StatsScreen()
-                            MainTab.SETTINGS -> SettingsScreen(onOpenHealth = { health = true })
+        // Which page is open: the tabs, the health screen, or the edited alarm itself.
+        val page = editing ?: if (health) HEALTH else TABS
+        AnimatedContent(
+            targetState = page,
+            transitionSpec = {
+                if (targetState == TABS) {
+                    fadeIn(tween(250)) togetherWith slideOutVertically(tween(300)) { it / 6 } + fadeOut(tween(200))
+                } else {
+                    slideInVertically(tween(350)) { it / 6 } + fadeIn(tween(300)) togetherWith fadeOut(tween(200))
+                }
+            },
+            label = "page",
+        ) { shown ->
+            when (shown) {
+                TABS -> {
+                    BackHandler(enabled = tab != MainTab.ALARMS) { tab = MainTab.ALARMS }
+                    MainTabs(tab, onTab = { tab = it }) { visible ->
+                        tabStates.SaveableStateProvider(visible.name) {
+                            when (visible) {
+                                MainTab.ALARMS -> HomeScreen(
+                                    state = state,
+                                    now = rememberNow(state.alarms),
+                                    onEdit = { editing = encodeAlarm(it) },
+                                    onAdd = { editing = encodeAlarm(Alarm(hour = 7, minute = 0)) },
+                                    onOpenHealth = { health = true },
+                                )
+                                MainTab.STATS -> StatsScreen()
+                                MainTab.SETTINGS -> SettingsScreen(onOpenHealth = { health = true })
+                            }
                         }
                     }
+                }
+                HEALTH -> {
+                    BackHandler { health = false }
+                    HealthScreen(onBack = { health = false })
+                }
+                else -> remember(shown) { decodeAlarm(shown) }?.let {
+                    EditorScreen(initial = it, onClose = { editing = null })
                 }
             }
         }
     }
 }
 
+private const val TABS = "tabs"
+private const val HEALTH = "health"
+
 @Composable
-private fun MainTabs(selected: MainTab, onTab: (MainTab) -> Unit, content: @Composable () -> Unit) {
+private fun MainTabs(selected: MainTab, onTab: (MainTab) -> Unit, content: @Composable (MainTab) -> Unit) {
     SunriseBackground(progress = 0f) {
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        bottomBar = {
-            NavigationBar(containerColor = Dv.colors.glass) {
-                MainTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = tab == selected,
-                        onClick = { onTab(tab) },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(tab.title) },
-                    )
-                }
-            }
-        },
-    ) { inner ->
-        Box(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner)) { content() }
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            bottomBar = { FloatingBar(selected, onTab) },
+        ) { inner ->
+            AnimatedContent(
+                targetState = selected,
+                modifier = Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner),
+                transitionSpec = {
+                    // Right to left: the next tab lies to the left.
+                    val side = if (targetState.ordinal > initialState.ordinal) -1 else 1
+                    slideInHorizontally(tween(320)) { side * it / 3 } + fadeIn(tween(280)) togetherWith
+                        slideOutHorizontally(tween(320)) { -side * it / 3 } + fadeOut(tween(160))
+                },
+                label = "tab",
+            ) { content(it) }
+        }
     }
+}
+
+/** A rounded bar that floats above the bottom edge. */
+@Composable
+private fun FloatingBar(selected: MainTab, onTab: (MainTab) -> Unit) {
+    Surface(
+        modifier = Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        shape = RoundedCornerShape(32.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 8.dp,
+    ) {
+        NavigationBar(containerColor = Color.Transparent, windowInsets = WindowInsets(0)) {
+            MainTab.entries.forEach { tab ->
+                NavigationBarItem(
+                    selected = tab == selected,
+                    onClick = { onTab(tab) },
+                    icon = { Icon(tab.icon, contentDescription = null) },
+                    label = { Text(tab.title) },
+                )
+            }
+        }
     }
 }
