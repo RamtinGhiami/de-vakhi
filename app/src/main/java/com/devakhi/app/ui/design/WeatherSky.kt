@@ -11,13 +11,12 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 import com.devakhi.app.core.Sky
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -77,23 +76,15 @@ private fun DrawScope.stars(drops: List<Drop>, t: Float, color: Color, fade: Flo
     }
 }
 
+/** A soft light from the corner: no disc and no rays, so that it stays behind the content. */
 private fun DrawScope.sun(t: Float) {
-    val center = Offset(size.width * 0.14f, size.height * 0.09f)
-    val radius = 26.dp.toPx()
-    val gold = Color(0xFFFFC24B)
-    repeat(12) {
-        val angle = t * 0.25f + it * (PI.toFloat() / 6f)
-        val reach = radius * (1.9f + 0.18f * sin(t * 2f + it))
-        drawLine(
-            gold.copy(alpha = 0.45f),
-            center + Offset(cos(angle), sin(angle)) * (radius * 1.35f),
-            center + Offset(cos(angle), sin(angle)) * reach,
-            strokeWidth = 3.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-    }
-    drawCircle(gold.copy(alpha = 0.18f), radius * 2.4f, center)
-    drawCircle(gold.copy(alpha = 0.85f), radius, center)
+    val center = Offset(size.width * 0.08f, 0f)
+    val reach = size.width * (0.75f + 0.04f * sin(t * 0.5f))
+    drawCircle(
+        Brush.radialGradient(listOf(Color(0xFFFFD58A).copy(alpha = 0.38f), Color.Transparent), center, reach),
+        reach,
+        center,
+    )
 }
 
 private fun DrawScope.clouds(t: Float, day: Boolean, alpha: Float) {
@@ -104,7 +95,9 @@ private fun DrawScope.clouds(t: Float, day: Boolean, alpha: Float) {
         val x = (i * 0.31f * span + t * (6 + i * 3).dp.toPx()) % span - unit * 3
         val y = size.height * (0.05f + 0.09f * i)
         listOf(Triple(-1.1f, 0.2f, 0.8f), Triple(0f, -0.2f, 1.15f), Triple(1.1f, 0.15f, 0.85f)).forEach { (dx, dy, r) ->
-            drawCircle(color.copy(alpha = alpha * 0.7f), unit * r, Offset(x + dx * unit, y + dy * unit))
+            val at = Offset(x + dx * unit, y + dy * unit)
+            val reach = unit * r * 1.5f
+            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha * 0.7f), Color.Transparent), at, reach), reach, at)
         }
     }
 }

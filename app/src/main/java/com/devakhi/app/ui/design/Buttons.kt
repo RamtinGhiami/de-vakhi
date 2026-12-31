@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.MaterialTheme
@@ -81,9 +80,9 @@ private fun PillButton(
             }
             .alpha(if (enabled) 1f else 0.45f)
             .heightIn(min = 56.dp)
-            .clip(CircleShape)
+            .clip(MaterialTheme.shapes.medium)
             .background(fill)
-            .border(1.dp, edge, CircleShape)
+            .border(1.dp, edge, MaterialTheme.shapes.medium)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,

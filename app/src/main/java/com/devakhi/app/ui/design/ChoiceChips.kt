@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,7 +47,7 @@ fun <T> ChoiceChips(
             Box(
                 Modifier
                     .heightIn(min = 48.dp)
-                    .clip(CircleShape)
+                    .clip(MaterialTheme.shapes.medium)
                     .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { onSelect(value) }
                     .padding(vertical = 4.dp),
                 contentAlignment = Alignment.Center,
@@ -57,8 +56,8 @@ fun <T> ChoiceChips(
                     Modifier
                         .heightIn(min = 40.dp)
                         .widthIn(min = 48.dp)
-                        .background(fill, CircleShape)
-                        .border(1.dp, if (on) Color.Transparent else colors.outlineVariant, CircleShape)
+                        .background(fill, MaterialTheme.shapes.medium)
+                        .border(1.dp, if (on) Color.Transparent else colors.outlineVariant, MaterialTheme.shapes.medium)
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {

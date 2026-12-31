@@ -195,7 +195,7 @@ private fun MainTabs(selected: MainTab, onTab: (MainTab) -> Unit, content: @Comp
 private fun FloatingBar(selected: MainTab, onTab: (MainTab) -> Unit) {
     Surface(
         modifier = Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-        shape = RoundedCornerShape(32.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 8.dp,
     ) {
