@@ -27,7 +27,14 @@ object Engine {
                 id = state.nextId
                 state.copy(alarms = state.alarms + alarm.copy(id = id, armedAt = 0), nextId = id + 1)
             } else {
-                state.copy(alarms = state.alarms.map { if (it.id == id) alarm.copy(armedAt = 0, skipUntil = 0) else it })
+                state.copy(
+                    alarms = state.alarms.map {
+                        if (it.id != id) return@map it
+                        // A skipped day stays skipped unless the time or the days change.
+                        val same = it.hour == alarm.hour && it.minute == alarm.minute && it.days == alarm.days
+                        alarm.copy(armedAt = 0, skipUntil = if (same) it.skipUntil else 0)
+                    },
+                )
             }
         }
         return id

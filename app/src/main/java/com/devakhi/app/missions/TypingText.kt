@@ -37,17 +37,19 @@ object TypingText {
 
     fun normalise(text: String): String = Normal(text).text
 
-    fun matches(target: String, typed: String): Boolean = normalise(target) == normalise(typed)
+    fun matches(target: String, typed: String): Boolean {
+        val walk = Walk(target, typed)
+        return walk.wantedDone && walk.typedDone
+    }
 
     /** How much of [target], in characters of the original text, has been typed correctly. */
     fun matchedLength(target: String, typed: String): Int {
-        val wanted = Normal(target)
-        val common = wanted.text.commonPrefixWith(normalise(typed)).length
-        return if (common == wanted.text.length) target.length else wanted.origin[common]
+        val walk = Walk(target, typed)
+        return if (walk.wantedDone) target.length else walk.wanted.origin[walk.reached]
     }
 
     /** True if something in [typed] does not belong to [target]. */
-    fun hasMistake(target: String, typed: String): Boolean = !normalise(target).startsWith(normalise(typed))
+    fun hasMistake(target: String, typed: String): Boolean = !Walk(target, typed).typedDone
 
     /**
      * True if more text appeared at once than a keyboard's word suggestion can insert. Compares the
@@ -60,6 +62,27 @@ object TypingText {
         // Keyboards may suggest a longer word than the wanted one, hence the lower bound.
         val longestWord = target.split(' ').maxOf { it.length }.coerceAtLeast(8)
         return inserted > longestWord + 1
+    }
+
+    /** How far [typed] follows [target]. A half-space may be typed, typed as a space, or left out. */
+    private class Walk(target: String, typed: String) {
+        val wanted = Normal(target)
+        val reached: Int
+        val wantedDone: Boolean
+        val typedDone: Boolean
+
+        init {
+            val given = normalise(typed)
+            var i = 0
+            var j = 0
+            while (i < wanted.text.length && j < given.length) {
+                if (wanted.text[i] == given[j]) j++ else if (target[wanted.origin[i]] != '\u200C') break
+                i++
+            }
+            reached = i
+            wantedDone = i == wanted.text.length
+            typedDone = j == given.length
+        }
     }
 
     /** The simplified text, and for each of its characters the position it came from. */

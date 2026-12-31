@@ -33,7 +33,8 @@ data class HealthGuide(val title: String, val steps: String, val screens: List<I
 
 object Health {
     fun items(context: Context): List<HealthItem> = listOfNotNull(
-        notifications(context), fullScreen(context), exactAlarms(context), battery(context), overlay(context),
+        notifications(context), doNotDisturb(context), fullScreen(context), exactAlarms(context), battery(context),
+        overlay(context),
     )
 
     fun problems(context: Context): List<HealthItem> = items(context).filter { it.critical && !it.fixed }
@@ -79,6 +80,35 @@ object Health {
             action = screen.putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
             permission = if (granted) null else Manifest.permission.POST_NOTIFICATIONS,
         )
+    }
+
+    /** Only what is on right now; a schedule that starts later cannot be read. */
+    private fun doNotDisturb(context: Context): HealthItem {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        // Reading the policy may need an access that the app does not ask for.
+        val categories = runCatching {
+            if (Build.VERSION.SDK_INT >= 30) {
+                manager.consolidatedNotificationPolicy?.priorityCategories
+            } else {
+                manager.notificationPolicy?.priorityCategories
+            }
+        }.getOrNull()?.takeIf { Build.VERSION.SDK_INT >= 28 }
+        return HealthItem(
+            id = "dnd",
+            title = "مزاحم نشوید",
+            why = "الان «مزاحم نشوید» صدای زنگ رو قطع می‌کنه. خاموشش کن یا توش به زنگ‌ها اجازه بده.",
+            fixed = !mutesAlarms(manager.currentInterruptionFilter, categories),
+            critical = true,
+            action = Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS),
+        )
+    }
+
+    /** [priorityCategories] is null where it cannot be read. */
+    internal fun mutesAlarms(filter: Int, priorityCategories: Int?): Boolean = when (filter) {
+        NotificationManager.INTERRUPTION_FILTER_NONE -> true
+        NotificationManager.INTERRUPTION_FILTER_PRIORITY -> priorityCategories != null &&
+            priorityCategories and NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS == 0
+        else -> false
     }
 
     private fun fullScreen(context: Context): HealthItem? {

@@ -60,12 +60,14 @@ class RingService : Service() {
         return START_STICKY
     }
 
-    private fun goForeground(): Boolean = try {
-        val type = when {
-            Build.VERSION.SDK_INT >= 34 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
-            Build.VERSION.SDK_INT >= 29 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            else -> 0
-        }
+    private fun goForeground(): Boolean {
+        val playback = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+        if (Build.VERSION.SDK_INT < 34) return goForeground(playback)
+        // A started foreground service must reach the foreground, so a refused type is not the end.
+        return goForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED) || goForeground(playback)
+    }
+
+    private fun goForeground(type: Int): Boolean = try {
         ServiceCompat.startForeground(
             this, Notifications.RING_ID, Notifications.ringing(this, Store.state.value.session), type,
         )
@@ -83,10 +85,10 @@ class RingService : Service() {
         runCatching { startActivity(RingActivity.intent(this)) }
     }
 
-    /** Leaving the ring screen does not help: it comes back, but never during a phone call. */
+    /** Leaving the ring screen does not help: it comes back, but not in the first moments of a call. */
     private fun bringBackScreen() {
         val now = System.currentTimeMillis()
-        val inCall = getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
+        val inCall = RingPlayer.quietForCall(getSystemService(AudioManager::class.java))
         if (RingActivity.visible || inCall) {
             hiddenSince = 0
             return

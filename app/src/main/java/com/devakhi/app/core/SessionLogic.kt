@@ -25,17 +25,39 @@ object SessionLogic {
         } else {
             alarm.missions
         }
+        // A session that only waits for the wake-up check is over; its missions were done.
+        val checking = current?.takeIf { !it.test && (it.phase == Phase.CHECK_WAIT || it.phase == Phase.CHECK_ASK) }
+        val history = checking?.let { record(state, it, Outcome.AWAKE, now) } ?: state.history
         // A new alarm during a snooze takes over, but the unfinished missions stay due.
         val unfinished = current?.takeIf { !it.test && it.phase == Phase.SNOOZED }
         val owed = unfinished?.missions?.drop(unfinished.missionIndex).orEmpty()
         val session = RingSession(
             alarm = alarm,
-            missions = (owed + chosen).distinctBy { it.type },
-            startedAt = now,
+            missions = merge(owed + chosen),
+            // The snoozed alarm lives on in this session, so it is one entry in the history.
+            startedAt = unfinished?.startedAt ?: now,
+            ringingSince = now,
+            seed = now,
             snoozesUsed = unfinished?.snoozesUsed ?: 0,
             test = test,
         )
-        return state.copy(session = session)
+        return state.copy(session = session, history = history)
+    }
+
+    /** One mission of each type, as strict as the strictest of them; a later barcode wins. */
+    private fun merge(missions: List<MissionConfig>): List<MissionConfig> = missions.groupBy { it.type }.values.map {
+        it.reduce { old, new ->
+            new.copy(
+                difficulty = maxOf(old.difficulty, new.difficulty),
+                count = maxOf(old.count, new.count),
+                barcode = new.barcode ?: old.barcode,
+            )
+        }
+    }
+
+    private fun record(state: AppState, s: RingSession, outcome: Outcome, now: Long): List<HistoryEntry> {
+        val entry = HistoryEntry(s.alarm.label, s.startedAt, now, outcome, s.snoozesUsed, s.missions.map { it.type })
+        return (state.history + entry).takeLast(HISTORY_LIMIT)
     }
 
     fun missionDone(state: AppState, now: Long): AppState {
@@ -56,15 +78,15 @@ object SessionLogic {
 
     fun snooze(state: AppState, now: Long): AppState {
         val s = state.session?.takeIf { it.phase == Phase.RINGING && it.canSnooze } ?: return state
-        // Another alarm is already waiting, so there is nothing to sleep through.
-        if (state.queue.isNotEmpty()) return finish(state, Outcome.AWAKE, now)
-        return state.copy(
-            session = s.copy(
-                phase = Phase.SNOOZED,
-                snoozesUsed = s.snoozesUsed + 1,
-                nextAt = now + s.alarm.snooze.minutesFor(s.snoozesUsed) * MINUTE,
-            ),
+        val snoozed = s.copy(
+            phase = Phase.SNOOZED,
+            snoozesUsed = s.snoozesUsed + 1,
+            nextAt = now + s.alarm.snooze.minutesFor(s.snoozesUsed) * MINUTE,
         )
+        // Another alarm is already waiting, so there is nothing to sleep through: it takes over at
+        // once, with the unfinished missions.
+        val waiting = state.queue.firstOrNull() ?: return state.copy(session = snoozed)
+        return startSession(state.copy(session = snoozed, queue = state.queue.drop(1)), waiting, now)
     }
 
     /** Leave a snooze early, to get the missions over with. */
@@ -85,7 +107,10 @@ object SessionLogic {
         val s = state.session ?: return state
         if (s.phase == Phase.RINGING) {
             val limit = if (s.test) 5 else state.settings.autoStopMinutes
-            return if (now - s.ringingSince >= limit * MINUTE) finish(state, Outcome.MISSED, now) else state
+            val over = now - s.ringingSince - limit * MINUTE
+            if (over < 0) return state
+            // Long past its end means the phone was off, and what waited behind is stale as well.
+            return finish(if (over > LATE_WINDOW) dropStale(state, now) else state, Outcome.MISSED, now)
         }
         if (now < s.nextAt) return state
         // The phone was off for a long time; ringing now would make no sense.
@@ -96,6 +121,12 @@ object SessionLogic {
             )
             else -> ringAgain(state, s, now)
         }
+    }
+
+    private fun dropStale(state: AppState, now: Long): AppState {
+        val (stale, fresh) = state.queue.partition { it.armedAt > 0 && now - it.armedAt > LATE_WINDOW }
+        val entries = stale.map { HistoryEntry(it.label, it.armedAt, now, Outcome.MISSED) }
+        return state.copy(queue = fresh, history = (state.history + entries).takeLast(HISTORY_LIMIT))
     }
 
     private fun ringAgain(state: AppState, s: RingSession, now: Long) = state.copy(
@@ -110,14 +141,7 @@ object SessionLogic {
 
     private fun finish(state: AppState, outcome: Outcome, now: Long): AppState {
         val s = state.session ?: return state
-        val history = if (s.test) {
-            state.history
-        } else {
-            val entry = HistoryEntry(
-                s.alarm.label, s.startedAt, now, outcome, s.snoozesUsed, s.missions.map { it.type },
-            )
-            (state.history + entry).takeLast(HISTORY_LIMIT)
-        }
+        val history = if (s.test) state.history else record(state, s, outcome, now)
         val done = state.copy(session = null, history = history)
         val waiting = state.queue.firstOrNull() ?: return done
         return startSession(done.copy(queue = state.queue.drop(1)), waiting, now)

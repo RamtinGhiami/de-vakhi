@@ -100,15 +100,17 @@ internal fun MathMission(config: MissionConfig, scope: MissionScope, room: Dp) {
         keyHeight = ((room - 236.dp) / 4).coerceIn(48.dp, 64.dp),
         canSubmit = entry.isNotEmpty(),
         onDigit = {
-            scope.onActivity()
-            if (entry.length < MAX_DIGITS) entry += it
+            if (entry.length < MAX_DIGITS) {
+                scope.onActivity()
+                entry += it
+            }
         },
         onDelete = {
-            scope.onActivity()
+            if (entry.isNotEmpty()) scope.onActivity()
             entry = entry.dropLast(1)
         },
         onSubmit = {
-            scope.onActivity()
+            if (entry.isNotEmpty()) scope.onActivity()
             submit()
         },
     )

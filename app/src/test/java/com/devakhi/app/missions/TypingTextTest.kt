@@ -15,6 +15,18 @@ class TypingTextTest {
     }
 
     @Test
+    fun `a half-space may be left out, a space may not`() {
+        val target = "نمی\u200Cکنه دیگه"
+        for (typed in listOf("نمیکنه دیگه", "نمی کنه دیگه", "نمی\u200Cکنه دیگه")) {
+            assertTrue(typed, TypingText.matches(target, typed))
+        }
+        assertFalse(TypingText.hasMistake(target, "نمیک"))
+        assertEquals("نمی\u200Cک".length, TypingText.matchedLength(target, "نمیک"))
+        assertFalse(TypingText.matches(target, "نمیکنهدیگه"))
+        assertTrue(TypingText.hasMistake(target, "نمیکنهد"))
+    }
+
+    @Test
     fun `the matched part is measured in the original text`() {
         val target = "خوبه، پاشو"
         assertEquals(0, TypingText.matchedLength(target, ""))

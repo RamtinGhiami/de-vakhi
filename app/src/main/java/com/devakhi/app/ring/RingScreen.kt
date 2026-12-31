@@ -111,10 +111,31 @@ private fun LiveSession(session: RingSession, onClose: () -> Unit) {
         // The mission stays composed under the panel, so that a change of mind costs no progress.
         Box(if (panel) Modifier.clearAndSetSemantics { } else Modifier) {
             when (session.phase) {
-                Phase.RINGING -> if (opened && mission != null) {
-                    MissionView(session, mission, onBack = { opened = false }, onExit = onExit)
-                } else {
-                    Overview(session, mission, onOpen = { opened = true }, onExit = onExit)
+                Phase.RINGING -> {
+                    val showing = opened && mission != null
+                    // The mission that was left with "back" stays composed under the overview, so
+                    // that its progress is not lost.
+                    var left by remember(session.seed) { mutableStateOf<Int?>(null) }
+                    if (mission != null && (showing || left == session.missionIndex)) {
+                        Box(if (showing) Modifier else Modifier.clearAndSetSemantics { }) {
+                            MissionView(
+                                session,
+                                mission,
+                                hidden = !showing,
+                                onBack = {
+                                    focus.clearFocus()
+                                    left = session.missionIndex
+                                    opened = false
+                                },
+                                onExit = onExit,
+                            )
+                        }
+                    }
+                    if (!showing) {
+                        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                            Overview(session, mission, onOpen = { opened = true }, onExit = onExit)
+                        }
+                    }
                 }
                 Phase.SNOOZED -> Snoozed(session, onExit, onClose)
                 Phase.CHECK_WAIT -> CheckWait(session, onClose)
@@ -248,7 +269,13 @@ private fun missionNumber(session: RingSession) =
     "مأموریت ${Fa.num(session.missionIndex + 1)} از ${Fa.num(session.missions.size)}"
 
 @Composable
-private fun MissionView(session: RingSession, mission: MissionConfig, onBack: () -> Unit, onExit: () -> Unit) {
+private fun MissionView(
+    session: RingSession,
+    mission: MissionConfig,
+    hidden: Boolean,
+    onBack: () -> Unit,
+    onExit: () -> Unit,
+) {
     val context = LocalContext.current
     val seed = session.seed
     val index = session.missionIndex
@@ -264,7 +291,7 @@ private fun MissionView(session: RingSession, mission: MissionConfig, onBack: ()
             },
         )
     }
-    BackHandler(onBack = onBack)
+    BackHandler(enabled = !hidden, onBack = onBack)
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),

@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -28,11 +29,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -79,7 +87,22 @@ internal fun HoldButton(
             .clickable(role = Role.Button) { active = !active }
             .semantics { liveRegion = LiveRegionMode.Polite }
     } else {
-        Modifier.pointerInput(Unit) {
+        // For Switch Access and keyboards, which cannot hold: they start and cancel the countdown.
+        val keys = Modifier
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick {
+                    active = !active
+                    true
+                }
+            }
+            .onKeyEvent {
+                val press = it.key == Key.Enter || it.key == Key.NumPadEnter || it.key == Key.DirectionCenter
+                if (press && it.type == KeyEventType.KeyUp) active = !active
+                press
+            }
+            .focusable()
+        keys.pointerInput(Unit) {
             awaitEachGesture {
                 awaitFirstDown().consume()
                 active = true

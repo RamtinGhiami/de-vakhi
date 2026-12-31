@@ -26,6 +26,7 @@ object RingPlayer {
     private const val TICK = 250L
     private const val DUCK_MILLIS = 20_000L
     private const val DUCKED = 0.25f
+    private const val CALL_QUIET_MILLIS = 90_000L
 
     private val handler = Handler(Looper.getMainLooper())
     private val attributes: AudioAttributes = AudioAttributes.Builder()
@@ -38,6 +39,7 @@ object RingPlayer {
     private var alarm: Alarm? = null
     private var startedAt = 0L
     private var duckUntil = 0L
+    private var callSince = 0L
     private var focus: AudioFocusRequest? = null
     private var previewing = false
 
@@ -101,9 +103,8 @@ object RingPlayer {
             val now = SystemClock.elapsedRealtime()
             val fade = current.fadeInSeconds * 1000f
             val faded = if (fade <= 0) 1f else (0.08f + 0.92f * (now - startedAt) / fade).coerceAtMost(1f)
-            val inCall = audio(app).mode != AudioManager.MODE_NORMAL
             val level = when {
-                inCall -> 0.1f
+                quietForCall(audio(app)) -> 0.1f
                 now < duckUntil && !current.evil -> minOf(faded, DUCKED)
                 else -> faded
             }
@@ -111,6 +112,20 @@ object RingPlayer {
             if (current.evil) holdVolume(app, current)
             handler.postDelayed(this, TICK)
         }
+    }
+
+    /**
+     * True for the first moments of a call. Not longer: a call that was slept through, or a mode
+     * that an app left behind, must not keep the alarm quiet.
+     */
+    fun quietForCall(audio: AudioManager): Boolean {
+        if (audio.mode == AudioManager.MODE_NORMAL) {
+            callSince = 0
+            return false
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (callSince == 0L) callSince = now
+        return now - callSince < CALL_QUIET_MILLIS
     }
 
     /** The user's file, else a bundled tone, else whatever the phone has. */
@@ -189,6 +204,7 @@ object RingPlayer {
             focus?.let { audio(app).abandonAudioFocusRequest(it) }
         }
         focus = null
+        callSince = 0
         alarm = null
         context = null
         previewing = false

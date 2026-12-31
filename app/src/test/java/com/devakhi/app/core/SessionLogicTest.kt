@@ -94,6 +94,46 @@ class SessionLogicTest {
         assertEquals(1, state.s.snoozesUsed)
     }
 
+    @Test fun snoozeWithAnAlarmWaitingKeepsTheMissions() {
+        val other = alarm.copy(id = 2, missions = listOf(math))
+        val queued = SessionLogic.startSession(ringing(alarm.copy(missions = listOf(steps))), other, t0 + min)
+        val state = SessionLogic.snooze(queued, t0 + 2 * min)
+        assertEquals(Phase.RINGING, state.s.phase)
+        assertEquals(2, state.s.alarm.id)
+        assertEquals(listOf(steps, math), state.s.missions)
+        assertTrue(state.queue.isEmpty())
+        assertTrue(state.history.isEmpty())
+    }
+
+    @Test fun mergedMissionsKeepTheStricterSettings() {
+        val easy = MissionConfig(MissionType.MATH, difficulty = 1, count = 1)
+        val hard = MissionConfig(MissionType.MATH, difficulty = 3, count = 10)
+        val nap = SessionLogic.snooze(ringing(alarm.copy(missions = listOf(easy))), t0)
+        val state = SessionLogic.startSession(nap, alarm.copy(id = 2, missions = listOf(hard)), t0 + min)
+        assertEquals(listOf(hard), state.s.missions)
+        assertEquals(t0 + min, state.s.ringingSince)
+    }
+
+    @Test fun alarmDuringAWakeCheckKeepsTheHistory() {
+        val a = alarm.copy(missions = listOf(math), wakeCheckMinutes = 10)
+        val waiting = SessionLogic.missionDone(ringing(a), t0)
+        val state = SessionLogic.startSession(waiting, alarm.copy(id = 2), t0 + 5 * min)
+        assertEquals(Outcome.AWAKE, state.history.single().outcome)
+        assertEquals(2, state.s.alarm.id)
+    }
+
+    @Test fun staleQueuedAlarmDoesNotRingHoursLater() {
+        val queued = SessionLogic.startSession(ringing(), alarm.copy(id = 2, armedAt = t0 + min), t0 + min)
+        val state = SessionLogic.tick(queued, t0 + 8 * 60 * min)
+        assertNull(state.session)
+        assertEquals(listOf(Outcome.MISSED, Outcome.MISSED), state.history.map { it.outcome })
+    }
+
+    @Test fun queuedAlarmStillRingsAfterTheAutomaticStop() {
+        val queued = SessionLogic.startSession(ringing(), alarm.copy(id = 2, armedAt = t0 + min), t0 + min)
+        assertEquals(2, SessionLogic.tick(queued, t0 + 60 * min).s.alarm.id)
+    }
+
     @Test fun realAlarmReplacesATest() {
         val test = SessionLogic.startSession(AppState(), alarm.copy(id = 0), t0, test = true)
         assertEquals(1, SessionLogic.startSession(test, alarm, t0 + 1).s.alarm.id)

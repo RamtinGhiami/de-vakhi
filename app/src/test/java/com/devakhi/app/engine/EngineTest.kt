@@ -68,6 +68,17 @@ class EngineTest {
         assertTrue(shadowOf(alarms).scheduledAlarms.isEmpty())
     }
 
+    @Test fun editingTheLabelKeepsASkippedDay() {
+        val daily = alarm.copy(days = (1..7).toSet())
+        val id = Engine.save(app, daily)
+        Engine.skipNext(app, id)
+        val skipped = Store.state.value.alarms.single()
+        Engine.save(app, skipped.copy(label = "تازه"))
+        assertEquals(skipped.skipUntil, Store.state.value.alarms.single().skipUntil)
+        Engine.save(app, skipped.copy(minute = 1))
+        assertEquals(0L, Store.state.value.alarms.single().skipUntil)
+    }
+
     @Test fun firingStartsTheServiceAndTheWatchdog() {
         fire()
         assertEquals(Phase.RINGING, session?.phase)

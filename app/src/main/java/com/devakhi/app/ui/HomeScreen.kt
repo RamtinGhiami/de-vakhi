@@ -269,19 +269,23 @@ private fun HomeQuickRings(onPick: (Int) -> Unit) {
 /** Sets a one-time alarm [minutes] from now and returns what to tell the user. */
 private fun quickRing(context: Context, minutes: Int): String {
     val label = "چرت ${Fa.num(minutes)} دقیقه‌ای"
-    Store.state.value.alarms.filter { !it.enabled && it.label == label }
-        .forEach { Engine.delete(context, it.id) }
     // Rounded up, so that nobody gets less sleep than they asked for.
     val at = Math.floorDiv(System.currentTimeMillis() + minutes * 60_000L + 59_999, 60_000L) * 60_000
     val time = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
-    Engine.save(
-        context,
-        Alarm(
-            hour = time.hour,
-            minute = time.minute,
-            label = label,
-            missions = listOf(MissionConfig(MissionType.MATH, difficulty = 1, count = 1)),
-        ),
+    val alarm = Alarm(
+        hour = time.hour,
+        minute = time.minute,
+        label = label,
+        missions = listOf(MissionConfig(MissionType.MATH, difficulty = 1, count = 1)),
     )
+    // Old quick alarms are cleared away, but not one that the user has changed.
+    Store.state.value.alarms
+        .filter {
+            !it.enabled && it.copy(
+                id = 0, hour = alarm.hour, minute = alarm.minute, enabled = true, armedAt = 0, skipUntil = 0,
+            ) == alarm
+        }
+        .forEach { Engine.delete(context, it.id) }
+    Engine.save(context, alarm)
     return "بخواب، ساعت ${clock(at)} بیدارت می‌کنم"
 }
