@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.Xp
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,6 +93,18 @@ fun StatsScreen() {
                     Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall,
                 )
+            }
+            item {
+                val level = Xp.level(state.xp)
+                val from = Xp.levelStart(level)
+                val to = Xp.levelStart(level + 1)
+                SectionCard("سطح ${Fa.num(level)}", summary = "${Fa.num(to - state.xp)} امتیاز تا سطح بعدی") {
+                    LinearProgressIndicator(
+                        progress = { (state.xp - from).toFloat() / (to - from) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text("مجموع: ${Fa.num(state.xp)} امتیاز")
+                }
             }
             if (history.isEmpty()) {
                 item {

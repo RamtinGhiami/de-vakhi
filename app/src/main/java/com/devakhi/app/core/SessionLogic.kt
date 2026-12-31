@@ -29,7 +29,7 @@ object SessionLogic {
         }
         // A session that only waits for the wake-up check is over; its missions were done.
         val checking = current?.takeIf { !it.test && (it.phase == Phase.CHECK_WAIT || it.phase == Phase.CHECK_ASK) }
-        val history = checking?.let { record(state, it, Outcome.AWAKE, now) } ?: state.history
+        val recorded = checking?.let { record(state, it, Outcome.AWAKE, now) } ?: state
         // A new alarm during a snooze takes over, but the unfinished missions stay due.
         val unfinished = current?.takeIf { !it.test && it.phase == Phase.SNOOZED }
         val owed = unfinished?.missions?.drop(unfinished.missionIndex).orEmpty()
@@ -43,7 +43,7 @@ object SessionLogic {
             snoozesUsed = unfinished?.snoozesUsed ?: 0,
             test = test,
         )
-        return state.copy(session = session, history = history)
+        return recorded.copy(session = session)
     }
 
     /** One mission of each type, as strict as the strictest of them; a later barcode wins. */
@@ -57,9 +57,15 @@ object SessionLogic {
         }
     }
 
-    private fun record(state: AppState, s: RingSession, outcome: Outcome, now: Long): List<HistoryEntry> {
-        val entry = HistoryEntry(s.alarm.label, s.startedAt, now, outcome, s.snoozesUsed, s.missions.map { it.type })
-        return (state.history + entry).takeLast(HISTORY_LIMIT)
+    private fun record(state: AppState, s: RingSession, outcome: Outcome, now: Long): AppState {
+        val entry = HistoryEntry(
+            s.alarm.label, s.startedAt, now, outcome, s.snoozesUsed,
+            s.missions.map { it.type }, s.missions.map { it.difficulty.coerceIn(1, 3) },
+        )
+        return state.copy(
+            history = (state.history + entry).takeLast(HISTORY_LIMIT),
+            xp = state.xp + Xp.earned(state.history, entry),
+        )
     }
 
     fun missionDone(state: AppState, now: Long): AppState {
@@ -144,8 +150,7 @@ object SessionLogic {
 
     private fun finish(state: AppState, outcome: Outcome, now: Long): AppState {
         val s = state.session ?: return state
-        val history = if (s.test) state.history else record(state, s, outcome, now)
-        val done = state.copy(session = null, history = history)
+        val done = (if (s.test) state else record(state, s, outcome, now)).copy(session = null)
         val waiting = state.queue.firstOrNull() ?: return done
         return startSession(done.copy(queue = state.queue.drop(1)), waiting, now)
     }

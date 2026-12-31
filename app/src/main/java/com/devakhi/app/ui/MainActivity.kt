@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import com.devakhi.app.BuildConfig
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -84,6 +86,7 @@ class MainActivity : ComponentActivity() {
 private enum class MainTab(val title: String, val icon: ImageVector) {
     ALARMS("زنگ‌ها", Icons.Default.Notifications),
     STATS("آمار", Icons.Default.DateRange),
+    RANK("رتبه", Icons.Default.Star),
     SETTINGS("تنظیمات", Icons.Default.Settings),
 }
 
@@ -147,6 +150,7 @@ private fun MainContent(state: AppState) {
                                     onOpenHealth = { health = true },
                                 )
                                 MainTab.STATS -> StatsScreen()
+                                MainTab.RANK -> RankScreen(state)
                                 MainTab.SETTINGS -> SettingsScreen(onOpenHealth = { health = true })
                             }
                         }
@@ -200,7 +204,7 @@ private fun FloatingBar(selected: MainTab, onTab: (MainTab) -> Unit) {
         shadowElevation = 8.dp,
     ) {
         NavigationBar(containerColor = Color.Transparent, windowInsets = WindowInsets(0)) {
-            MainTab.entries.forEach { tab ->
+            MainTab.entries.filter { it != MainTab.RANK || BuildConfig.SERVER.isNotEmpty() }.forEach { tab ->
                 NavigationBarItem(
                     selected = tab == selected,
                     onClick = { onTab(tab) },

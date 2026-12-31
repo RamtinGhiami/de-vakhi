@@ -127,6 +127,8 @@ data class HistoryEntry(
     val outcome: Outcome,
     val snoozes: Int = 0,
     val missions: List<MissionType> = emptyList(),
+    /** The difficulty, 1 to 3, of each of [missions]. */
+    val levels: List<Int> = emptyList(),
 )
 
 enum class ThemeMode { DARK, LIGHT, SYSTEM }
@@ -174,4 +176,11 @@ data class AppState(
     val pendingTestAt: Long = 0,
     /** The state file was unreadable and the alarms had to be reset. */
     val dataLost: Boolean = false,
+    /** Lifetime points. Kept apart because [history] is capped. */
+    val xp: Int = 0,
+    /** The player on the weekly board, if the user joined it. Never part of a backup. */
+    val player: Player? = null,
 )
+
+@Serializable
+data class Player(val id: Long, val token: String, val nickname: String, val avatar: Int = 0)

@@ -1,0 +1,15 @@
+{
+  "name": "de-vakhi-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "schema:local": "wrangler d1 execute de-vakhi --local --file=schema.sql",
+    "schema:remote": "wrangler d1 execute de-vakhi --remote --file=schema.sql",
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

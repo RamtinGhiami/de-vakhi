@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Debug builds only: to reach a server running on the developer's computer. -->
+    <application android:usesCleartextTraffic="true" tools:ignore="MissingApplicationIcon" />
+</manifest>

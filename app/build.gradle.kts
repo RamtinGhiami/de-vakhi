@@ -22,6 +22,8 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
+        // The weekly board. Empty hides the feature.
+        buildConfigField("String", "SERVER", "\"${providers.gradleProperty("devakhi.server").getOrElse("")}\"")
     }
 
     signingConfigs {
