@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,8 +66,8 @@ internal fun HomeAlarmCard(
     GlassCard(
         modifier = Modifier
             .clip(MaterialTheme.shapes.large)
-            .combinedClickable(onLongClickLabel = "انتخاب چندتایی", onLongClick = onLongClick, onClick = onClick)
-            .semantics { if (picked != null) stateDescription = if (picked) "انتخاب شده" else "انتخاب نشده" },
+            .combinedClickable(onLongClickLabel = localText("انتخاب چندتایی", "Select multiple"), onLongClick = onLongClick, onClick = onClick)
+            .semantics { if (picked != null) stateDescription = if (picked) localText("انتخاب شده", "Selected") else localText("انتخاب نشده", "Not selected") },
         active = alarm.enabled,
         highlight = picked == true,
         contentPadding = PaddingValues(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 8.dp),
@@ -75,13 +77,13 @@ internal fun HomeAlarmCard(
                 BigTime(alarm.hour, alarm.minute, size = 34.sp, color = tone)
                 Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                     Text(
-                        alarm.label.ifBlank { daysSummary(alarm) },
+                        com.devakhi.app.core.Presets.displayLabel(alarm).ifBlank { daysSummary(alarm) },
                         style = MaterialTheme.typography.titleSmall,
                         color = tone,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    HomeMissions(alarm, if (skipping) "${dayWord(alarm.skipUntil, now)} رد می‌شه" else null)
+                    HomeMissions(alarm, if (skipping) localText("${dayWord(alarm.skipUntil, now)} رد می‌شه", "Skipping ${dayWord(alarm.skipUntil, now)}") else null)
                 }
                 if (picked != null) {
                     Checkbox(checked = picked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
@@ -89,7 +91,7 @@ internal fun HomeAlarmCard(
                     Switch(
                         checked = alarm.enabled,
                         onCheckedChange = onEnabled,
-                        modifier = Modifier.semantics { contentDescription = "زنگ ساعت $time" },
+                        modifier = Modifier.semantics { contentDescription = localText("زنگ ساعت $time", "Alarm at $time") },
                     )
                     HomeAlarmMenu(
                         canSkip = alarm.enabled && alarm.days.isNotEmpty(),
@@ -125,9 +127,9 @@ private fun HomeMissions(alarm: Alarm, note: String?) {
         }
         val words = listOfNotNull(
             note,
-            if (alarm.evil) "بدجنس" else null,
-            if (alarm.randomMission && alarm.missions.size > 1) "شانسی" else null,
-            if (alarm.missions.isEmpty()) "بدون مأموریت" else null,
+            if (alarm.evil) localText("بدجنس", "Strict") else null,
+            if (alarm.randomMission && alarm.missions.size > 1) localText("شانسی", "Random") else null,
+            if (alarm.missions.isEmpty()) localText("بدون مأموریت", "No mission") else null,
         )
         if (words.isNotEmpty()) {
             Text(
@@ -153,7 +155,7 @@ private fun HomeAlarmMenu(
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Default.MoreVert, contentDescription = "کارهای بیشتر")
+            Icon(Icons.Default.MoreVert, contentDescription = localText("کارهای بیشتر", "More options"))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             @Composable
@@ -164,10 +166,10 @@ private fun HomeAlarmMenu(
                     action()
                 },
             )
-            if (canSkip && skipping) entry("لغو ردکردن", onUndoSkip)
-            if (canSkip && !skipping) entry("رد کردن بارِ بعدی", onSkip)
-            entry("کپی", onCopy)
-            entry("حذف", onDelete)
+            if (canSkip && skipping) entry(localText("لغو ردکردن", "Undo skip"), onUndoSkip)
+            if (canSkip && !skipping) entry(localText("رد کردن بارِ بعدی", "Skip next alarm"), onSkip)
+            entry(localText("کپی", "Duplicate"), onCopy)
+            entry(localText("حذف", "Delete"), onDelete)
         }
     }
 }

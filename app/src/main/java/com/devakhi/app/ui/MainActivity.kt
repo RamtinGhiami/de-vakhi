@@ -68,10 +68,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val state by Store.state.collectAsStateWithLifecycle()
-            DeVakhiTheme(state.settings.theme) {
+            DeVakhiTheme(state.settings.theme, state.settings.lightHour, state.settings.darkHour, state.settings.english) {
                 AppSystemBars()
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    MainContent(state)
+                    androidx.compose.runtime.key(state.settings.english) { MainContent(state) }
                 }
             }
         }
@@ -83,11 +83,18 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class MainTab(val title: String, val icon: ImageVector) {
+private enum class MainTab(private val fa: String, val icon: ImageVector) {
     ALARMS("زنگ‌ها", Icons.Default.Notifications),
-    STATS("آمار", Icons.Default.DateRange),
+    STATS("آمار و چالش", Icons.Default.DateRange),
     RANK("رتبه", Icons.Default.Star),
-    SETTINGS("تنظیمات", Icons.Default.Settings),
+    SETTINGS("تنظیمات", Icons.Default.Settings);
+
+    val title get() = com.devakhi.app.core.localText(fa, when (this) {
+        ALARMS -> "Alarms"
+        STATS -> "Progress"
+        RANK -> "Rank"
+        SETTINGS -> "Settings"
+    })
 }
 
 @Composable
@@ -173,7 +180,8 @@ private const val HEALTH = "health"
 
 @Composable
 private fun MainTabs(selected: MainTab, onTab: (MainTab) -> Unit, content: @Composable (MainTab) -> Unit) {
-    SunriseBackground(progress = 0f) {
+    // Stats and settings draw their own weather with a different dawn gradient.
+    SunriseBackground(progress = 0f, showWeather = selected == MainTab.ALARMS || selected == MainTab.RANK) {
         Scaffold(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,

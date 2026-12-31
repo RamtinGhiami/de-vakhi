@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -69,7 +71,7 @@ internal fun EditorTimeCard(draft: Alarm, update: EditorUpdate) {
             onMinute = { minute -> update { it.copy(minute = minute) } },
         )
         Text(
-            if (next != null) "${dayWord(next, now)}، ${remaining(next - now)}" else "این تاریخ و ساعت گذشته",
+            if (next != null) "${dayWord(next, now)}، ${remaining(next - now)}" else localText("این تاریخ و ساعت گذشته", "Time is in the past"),
             Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.bodyLarge,
             color = if (next != null) {
@@ -108,9 +110,9 @@ internal fun EditorWheels(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            EditorWheel(hour, 24, "ساعت", onType, onHour)
+            EditorWheel(hour, 24, localText("ساعت", "Hour"), onType, onHour)
             Text(":", Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.displayMedium)
-            EditorWheel(minute, 60, "دقیقه", onType, onMinute)
+            EditorWheel(minute, 60, localText("دقیقه", "Minute"), onType, onMinute)
         }
     }
 }
@@ -153,7 +155,7 @@ private fun EditorWheel(value: Int, count: Int, name: String, onType: () -> Unit
                 onValue(target.roundToInt().coerceIn(0, count - 1))
                 true
             }
-            onClick(label = "نوشتن ساعت") {
+            onClick(label = localText("نوشتن ساعت", "Enter time")) {
                 onType()
                 true
             }
@@ -198,12 +200,12 @@ internal fun EditorTimeDialog(hour: Int, minute: Int, onDone: (Int, Int) -> Unit
     val newMinute = Fa.latin(minuteText).toIntOrNull()?.takeIf { it in 0..59 }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("چه ساعتی؟", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(localText("چه ساعتی؟", "Set time"), style = MaterialTheme.typography.titleLarge) },
         text = {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    EditorNumberField(hourText, "ساعت", newHour == null, Modifier.weight(1f)) { hourText = it }
-                    EditorNumberField(minuteText, "دقیقه", newMinute == null, Modifier.weight(1f)) { minuteText = it }
+                    EditorNumberField(hourText, localText("ساعت", "Hour"), newHour == null, Modifier.weight(1f)) { hourText = it }
+                    EditorNumberField(minuteText, localText("دقیقه", "Minute"), newMinute == null, Modifier.weight(1f)) { minuteText = it }
                 }
             }
         },
@@ -211,9 +213,9 @@ internal fun EditorTimeDialog(hour: Int, minute: Int, onDone: (Int, Int) -> Unit
             TextButton(
                 onClick = { if (newHour != null && newMinute != null) onDone(newHour, newMinute) },
                 enabled = newHour != null && newMinute != null,
-            ) { Text("همینه") }
+            ) { Text(localText("همینه", "OK")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("بی‌خیال") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(localText("بی‌خیال", "Cancel")) } },
     )
 }
 

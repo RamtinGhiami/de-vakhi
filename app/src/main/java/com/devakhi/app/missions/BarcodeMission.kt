@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +36,7 @@ internal fun BarcodeMission(config: MissionConfig, scope: MissionScope, room: Dp
             .clip(MaterialTheme.shapes.large),
     )
     Hint(
-        if (wrongCode == null) "بارکدی رو که ثبت کردی بگیر جلوی دوربین" else "این یکی نیست، همون که ثبت کردی",
+        if (wrongCode == null) localText("بارکدی رو که ثبت کردی بگیر جلوی دوربین", "Show the saved barcode") else localText("این یکی نیست، همون که ثبت کردی", "Try the original barcode"),
         warning = wrongCode != null,
     )
 }

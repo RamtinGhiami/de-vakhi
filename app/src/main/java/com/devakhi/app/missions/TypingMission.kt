@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +39,7 @@ internal fun TypingMission(config: MissionConfig, scope: MissionScope) {
 
     LaunchedEffect(Unit) { focus.requestFocus() }
 
-    RoundHeader("جملهٔ", round, sentences.size)
+    RoundHeader(localText("جملهٔ", "Sentence"), round, sentences.size)
     GlassCard {
         val matched = TypingText.matchedLength(target, typed)
         Text(
@@ -69,7 +71,7 @@ internal fun TypingMission(config: MissionConfig, scope: MissionScope) {
         },
         modifier = Modifier.fillMaxWidth().focusRequester(focus),
         textStyle = MaterialTheme.typography.titleLarge,
-        placeholder = { Text("همین جمله رو این‌جا بنویس") },
+        placeholder = { Text(localText("همین جمله رو این‌جا بنویس", "Type the sentence here")) },
         isError = mistake,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
         maxLines = 3,
@@ -77,8 +79,8 @@ internal fun TypingMission(config: MissionConfig, scope: MissionScope) {
     )
     Hint(
         when {
-            pasted -> "کپی‌پیست نداریم! خودت بنویس"
-            mistake -> "یه جاش غلطه، از آخرِ قسمت رنگی درستش کن"
+            pasted -> localText("کپی‌پیست نداریم! خودت بنویس", "Type without pasting")
+            mistake -> localText("یه جاش غلطه، از آخرِ قسمت رنگی درستش کن", "Correct the text after the highlighted part")
             else -> ""
         },
         warning = pasted || mistake,

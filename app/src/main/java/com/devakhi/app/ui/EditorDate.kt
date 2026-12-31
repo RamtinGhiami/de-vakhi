@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import android.icu.util.Calendar
 import android.icu.util.ULocale
 import androidx.compose.foundation.background
@@ -63,7 +65,7 @@ internal fun EditorDatePicker(selected: LocalDate?, onPick: (LocalDate) -> Unit,
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { shown = start.minusDays(1).toEpochDay() }, enabled = start > first) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "ماه قبل")
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = localText("ماه قبل", "Previous month"))
             }
             Text(
                 Fa.date(noonOf(start), "MMMM yyyy"),
@@ -72,7 +74,7 @@ internal fun EditorDatePicker(selected: LocalDate?, onPick: (LocalDate) -> Unit,
                 textAlign = TextAlign.Center,
             )
             IconButton(onClick = { shown = start.plusDays(length.toLong()).toEpochDay() }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "ماه بعد")
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = localText("ماه بعد", "Next month"))
             }
         }
         Row(Modifier.fillMaxWidth()) {

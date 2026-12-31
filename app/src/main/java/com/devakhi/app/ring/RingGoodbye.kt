@@ -1,5 +1,7 @@
 package com.devakhi.app.ring
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,15 +49,15 @@ internal fun Goodbye(
         close()
     }
     RingLayout(
-        actions = { if (morning) SecondaryButton("بستن", onClose, Modifier.fillMaxWidth()) },
+        actions = { if (morning) SecondaryButton(localText("بستن", "Close"), onClose, Modifier.fillMaxWidth()) },
     ) {
         SunBand(sun, sunBandModifier(big = morning))
         Spacer(Modifier.height(8.dp))
         when {
             morning -> Morning(ended, quotes)
-            ended.test -> Ending("آزمایش تموم شد", "زنگ واقعی هم همین‌جوری بیدارت می‌کنه.")
-            outcome == Outcome.EMERGENCY -> Ending("زنگ قطع شد", "به اسم خروج اضطراری توی سابقه ثبت شد.")
-            else -> Ending("این بار نشد", "زنگ جوابی نگرفت و خودش قطع شد. فردا از نو!")
+            ended.test -> Ending(localText("آزمایش تموم شد", "Test finished"), localText("زنگ واقعی هم همین‌جوری بیدارت می‌کنه.", "Your alarm will work the same way."))
+            outcome == Outcome.EMERGENCY -> Ending(localText("زنگ قطع شد", "Alarm stopped"), localText("به اسم خروج اضطراری توی سابقه ثبت شد.", "Recorded as an emergency exit."))
+            else -> Ending(localText("این بار نشد", "Missed alarm"), localText("زنگ جوابی نگرفت و خودش قطع شد. فردا از نو!", "No response. Alarm stopped."))
         }
     }
 }
@@ -77,12 +79,21 @@ private fun Morning(ended: RingSession, quotes: Boolean) {
     val snoozes = remember(history) {
         snoozesOn(history, Instant.ofEpochMilli(ended.startedAt).atZone(zone).toLocalDate(), zone)
     }
+    val record = remember(history) { streak > Stats.bestStreak(history.dropLast(1), zone) }
+    if (record && remember { Store.state.value.settings.motivation }) {
+        val feedback = androidx.compose.ui.platform.LocalHapticFeedback.current
+        val show = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+        LaunchedEffect(Unit) { feedback.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
+        androidx.compose.animation.AnimatedVisibility(visibleState = show, enter = androidx.compose.animation.scaleIn()) {
+            Text(localText("رکورد تازه · ${Fa.num(streak)} روز متوالی", "New record · ${Fa.num(streak)} days in a row"), color = MaterialTheme.colorScheme.primary)
+        }
+    }
     Text(greeting(time.hour), style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
     Detail(Fa.date(now))
     Spacer(Modifier.height(16.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatTile(Fa.num(streak), "روز پشت سر هم", Modifier.weight(1f))
-        StatTile(Fa.num(snoozes), "چرت امروز", Modifier.weight(1f))
+        StatTile(Fa.num(streak), localText("روز پشت سر هم", "Consecutive days"), Modifier.weight(1f))
+        StatTile(Fa.num(snoozes), localText("چرت امروز", "Snoozes today"), Modifier.weight(1f))
     }
     if (quotes) {
         Spacer(Modifier.height(8.dp))

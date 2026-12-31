@@ -1,5 +1,7 @@
 package com.devakhi.app.ring
 
+import com.devakhi.app.core.localText
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -225,21 +227,21 @@ private fun Overview(
         actions = {
             if (mission == null) {
                 HoldButton(
-                    text = "بیدارم؛ ۲ ثانیه نگه دار تا قطع بشه",
-                    spokenText = "بیدارم؛ بزن تا بعد از ۲ ثانیه قطع بشه",
+                    text = localText("بیدارم؛ ۲ ثانیه نگه دار تا قطع بشه", "Hold for 2 seconds to stop"),
+                    spokenText = localText("بیدارم؛ بزن تا بعد از ۲ ثانیه قطع بشه", "Tap to stop in 2 seconds"),
                     seconds = 2,
                     prominent = true,
                     onDone = { Engine.missionDone(context) },
                 )
             } else {
-                MainButton("پاشدم، بزن بریم", onOpen)
+                MainButton(localText("پاشدم، بزن بریم", "Start mission"), onOpen)
             }
             if (session.canSnooze) {
                 val snooze = session.alarm.snooze
                 val minutes = Fa.num(snooze.minutesFor(session.snoozesUsed))
                 val left = Fa.num(snooze.maxCount - session.snoozesUsed)
                 SecondaryButton(
-                    "$minutes دقیقه چرت · $left بار مونده",
+                    localText("$minutes دقیقه چرت · $left بار مونده", "$minutes min snooze · $left left"),
                     { Engine.snooze(context) },
                     Modifier.fillMaxWidth(),
                 )
@@ -260,7 +262,7 @@ private fun Overview(
             Spacer(Modifier.height(8.dp))
             GlassCard {
                 Text(
-                    "حالت بدجنس: چرت نداریم",
+                    localText("حالت بدجنس: چرت نداریم", "Strict mode: no snooze"),
                     Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.error,
@@ -273,7 +275,7 @@ private fun Overview(
 
 @Composable
 private fun AlarmMessage(alarm: Alarm) {
-    val title = alarm.message.ifBlank { alarm.label }.ifBlank { "د وخی!" }
+    val title = alarm.message.ifBlank { com.devakhi.app.core.Presets.displayLabel(alarm) }.ifBlank { localText("د وخی!", "De Vakhi!") }
     Text(
         title,
         style = if (title.length <= 24) {
@@ -319,7 +321,7 @@ private fun MissionCard(session: RingSession, mission: MissionConfig) {
 }
 
 private fun missionNumber(session: RingSession) =
-    "مأموریت ${Fa.num(session.missionIndex + 1)} از ${Fa.num(session.missions.size)}"
+    localText("مأموریت ${Fa.num(session.missionIndex + 1)} از ${Fa.num(session.missions.size)}", "Mission ${Fa.num(session.missionIndex + 1)} of ${Fa.num(session.missions.size)}")
 
 @Composable
 private fun MissionView(
@@ -354,7 +356,7 @@ private fun MissionView(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "برگشت") }
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, localText("برگشت", "Back")) }
             Column(Modifier.weight(1f)) {
                 LiveClock(24.sp)
                 Text(
@@ -377,7 +379,7 @@ private fun MissionView(
 private fun ExitButton(test: Boolean, onClick: () -> Unit) {
     TextButton(onClick, Modifier.heightIn(min = 48.dp)) {
         Text(
-            if (test) "پایان آزمایش" else "خروج اضطراری",
+            if (test) localText("پایان آزمایش", "End test") else localText("خروج اضطراری", "Emergency exit"),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -392,20 +394,20 @@ private fun EmergencyPanel(evil: Boolean, onBack: () -> Unit) {
     RingLayout(
         actions = {
             HoldButton(
-                text = "${Fa.num(seconds)} ثانیه نگه دار",
-                spokenText = "شروع شمارش ${Fa.num(seconds)} ثانیه‌ای",
+                text = localText("${Fa.num(seconds)} ثانیه نگه دار", "Hold for ${Fa.num(seconds)} seconds"),
+                spokenText = localText("شروع شمارش ${Fa.num(seconds)} ثانیه‌ای", "Start ${Fa.num(seconds)} second countdown"),
                 seconds = seconds,
                 prominent = false,
                 onDone = { Engine.emergencyExit(context) },
             )
-            MainButton("پشیمون شدم، برگردیم", onBack)
+            MainButton(localText("پشیمون شدم، برگردیم", "Go back"), onBack)
         },
     ) {
-        Text("خروج اضطراری", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text(localText("خروج اضطراری", "Emergency exit"), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         GlassCard {
-            Detail("فقط برای وقتی که واقعاً نمی‌تونی مأموریت رو انجام بدی. اگه وسطش ول کنی، از اول شمرده می‌شه.")
-            Detail("توی سابقه‌ات هم «خروج اضطراری» ثبت می‌شه.")
+            Detail(localText("فقط برای وقتی که واقعاً نمی‌تونی مأموریت رو انجام بدی. اگه وسطش ول کنی، از اول شمرده می‌شه.", "Use only when you cannot complete a mission. Releasing resets the countdown."))
+            Detail(localText("توی سابقه‌ات هم «خروج اضطراری» ثبت می‌شه.", "This will be recorded as an emergency exit."))
         }
     }
 }
@@ -415,18 +417,18 @@ private fun Snoozed(session: RingSession, sun: State<Float>, onExit: (() -> Unit
     val context = LocalContext.current
     RingLayout(
         actions = {
-            MainButton("بیدارم، تمومش کنیم") { Engine.endSnooze(context) }
+            MainButton(localText("بیدارم، تمومش کنیم", "I am awake")) { Engine.endSnooze(context) }
             CloseButton(onClose)
             if (onExit != null) ExitButton(session.test, onExit)
         },
     ) {
         SunBand(sun, sunBandModifier())
         Spacer(Modifier.height(12.dp))
-        Text("یه چرت کوچولو", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text(localText("یه چرت کوچولو", "Snooze"), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
         GlassCard {
             Countdown(session.nextAt, Modifier.align(Alignment.CenterHorizontally))
-            Detail("ساعت ${clockText(session.nextAt)} دوباره صدات می‌کنم")
+            Detail(localText("ساعت ${clockText(session.nextAt)} دوباره صدات می‌کنم", "Alarm at ${clockText(session.nextAt)}"))
         }
     }
 }
@@ -436,10 +438,10 @@ private fun CheckWait(session: RingSession, sun: State<Float>, onClose: () -> Un
     RingLayout(actions = { CloseButton(onClose) }) {
         SunBand(sun, sunBandModifier(big = true))
         Spacer(Modifier.height(12.dp))
-        Text("آفرین!", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
+        Text(localText("آفرین!", "Well done!"), style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         GlassCard {
-            Detail("ساعت ${clockText(session.nextAt)} یه سر می‌زنم ببینم هنوز بیداری یا نه. دوباره نخوابی‌ها!")
+            Detail(localText("ساعت ${clockText(session.nextAt)} یه سر می‌زنم ببینم هنوز بیداری یا نه. دوباره نخوابی‌ها!", "Wake check at ${clockText(session.nextAt)}. Stay awake!"))
         }
     }
 }
@@ -460,7 +462,7 @@ private fun CheckAsk(session: RingSession, sun: State<Float>) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "آره، بیدارم",
+                    localText("آره، بیدارم", "Yes, I am awake"),
                     style = MaterialTheme.typography.headlineLarge,
                     color = Dv.colors.onSun,
                     textAlign = TextAlign.Center,
@@ -470,9 +472,9 @@ private fun CheckAsk(session: RingSession, sun: State<Float>) {
     ) {
         SunBand(sun, sunBandModifier())
         Spacer(Modifier.height(12.dp))
-        Text("هنوز بیداری؟", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
+        Text(localText("هنوز بیداری؟", "Still awake?"), style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
         Countdown(session.nextAt)
-        Detail("اگه تا اون موقع جواب ندی، زنگ دوباره می‌خوره")
+        Detail(localText("اگه تا اون موقع جواب ندی، زنگ دوباره می‌خوره", "Respond in time or the alarm rings again"))
     }
 }
 
@@ -483,7 +485,7 @@ private fun MainButton(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun CloseButton(onClose: () -> Unit) {
-    SecondaryButton("بستن صفحه", onClose, Modifier.fillMaxWidth())
+    SecondaryButton(localText("بستن صفحه", "Close screen"), onClose, Modifier.fillMaxWidth())
 }
 
 @Composable

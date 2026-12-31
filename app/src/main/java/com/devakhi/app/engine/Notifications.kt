@@ -1,5 +1,7 @@
 package com.devakhi.app.engine
 
+import com.devakhi.app.core.localText
+
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -36,29 +38,29 @@ object Notifications {
 
     fun createChannels(context: Context) {
         // The ring channel is silent on purpose: RingPlayer makes the sound.
-        val ring = NotificationChannel(CHANNEL_RING, "زنگ", NotificationManager.IMPORTANCE_HIGH).apply {
+        val ring = NotificationChannel(CHANNEL_RING, localText("زنگ", "Alarm"), NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(null, null)
             enableVibration(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
-        val check = NotificationChannel(CHANNEL_CHECK, "بیدار موندی؟", NotificationManager.IMPORTANCE_HIGH).apply {
+        val check = NotificationChannel(CHANNEL_CHECK, localText("بیدار موندی؟", "Wake check"), NotificationManager.IMPORTANCE_HIGH).apply {
             enableVibration(true)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
-        val snooze = NotificationChannel(CHANNEL_SNOOZE, "چرت", NotificationManager.IMPORTANCE_LOW)
-        val missed = NotificationChannel(CHANNEL_MISSED, "زنگ‌های ازدست‌رفته", NotificationManager.IMPORTANCE_DEFAULT)
-        val notice = NotificationChannel(CHANNEL_NOTICE, "یادآور خواب و زنگ بعدی", NotificationManager.IMPORTANCE_DEFAULT)
+        val snooze = NotificationChannel(CHANNEL_SNOOZE, localText("چرت", "Snooze"), NotificationManager.IMPORTANCE_LOW)
+        val missed = NotificationChannel(CHANNEL_MISSED, localText("زنگ‌های ازدست‌رفته", "Missed alarms"), NotificationManager.IMPORTANCE_DEFAULT)
+        val notice = NotificationChannel(CHANNEL_NOTICE, localText("یادآور خواب و زنگ بعدی", "Bedtime and upcoming alarms"), NotificationManager.IMPORTANCE_DEFAULT)
         manager(context).createNotificationChannels(listOf(ring, check, snooze, missed, notice))
     }
 
     fun ringing(context: Context, session: RingSession?): Notification {
         if (session?.phase != Phase.RINGING) {
             // Android demands a notification even from a service that is about to stop.
-            return base(context, CHANNEL_SNOOZE).setContentTitle("زنگ تموم شد").build()
+            return base(context, CHANNEL_SNOOZE).setContentTitle(localText("زنگ تموم شد", "Alarm ended")).build()
         }
         return base(context, CHANNEL_RING)
-            .setContentTitle(session.alarm.label.ifBlank { "د وخی!" })
-            .setContentText("برای خاموش کردن زنگ، این‌جا بزن")
+            .setContentTitle(session.alarm.label.ifBlank { localText("د وخی!", "De Vakhi!") })
+            .setContentText(localText("برای خاموش کردن زنگ، این‌جا بزن", "Tap to stop the alarm"))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -78,20 +80,20 @@ object Notifications {
     fun session(context: Context, session: RingSession) {
         val notification = when (session.phase) {
             Phase.SNOOZED -> base(context, CHANNEL_SNOOZE)
-                .setContentTitle("چرت تا ساعت ${clock(session.nextAt)}")
-                .setContentText("بیدار شدی؟ بزن و مأموریت رو تموم کن")
+                .setContentTitle(localText("چرت تا ساعت ${clock(session.nextAt)}", "Snoozed until ${clock(session.nextAt)}"))
+                .setContentText(localText("بیدار شدی؟ بزن و مأموریت رو تموم کن", "Tap to complete your mission"))
                 .setOngoing(true)
                 .setContentIntent(ringScreen(context))
                 .build()
             Phase.CHECK_WAIT -> base(context, CHANNEL_SNOOZE)
-                .setContentTitle("آفرین! دوباره نخوابی‌ها")
-                .setContentText("ساعت ${clock(session.nextAt)} می‌پرسم بیداری یا نه")
+                .setContentTitle(localText("آفرین! دوباره نخوابی‌ها", "Stay awake"))
+                .setContentText(localText("ساعت ${clock(session.nextAt)} می‌پرسم بیداری یا نه", "Checking at ${clock(session.nextAt)}"))
                 .setOngoing(true)
                 .setContentIntent(ringScreen(context))
                 .build()
             Phase.CHECK_ASK -> base(context, CHANNEL_CHECK)
-                .setContentTitle("بیداری؟")
-                .setContentText("اگه جواب ندی، زنگ دوباره می‌خوره")
+                .setContentTitle(localText("بیداری؟", "Still awake?"))
+                .setContentText(localText("اگه جواب ندی، زنگ دوباره می‌خوره", "Respond or the alarm rings again"))
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setOngoing(true)
@@ -110,8 +112,8 @@ object Notifications {
     fun missed(context: Context, alarm: Alarm) = manager(context).notify(
         MISSED_BASE + alarm.id,
         base(context, CHANNEL_MISSED)
-            .setContentTitle("زنگ ${Fa.time(alarm.hour, alarm.minute)} نخورد")
-            .setContentText("گوشی موقع زنگ خاموش بود")
+            .setContentTitle(localText("زنگ ${Fa.time(alarm.hour, alarm.minute)} نخورد", "Missed alarm at ${Fa.time(alarm.hour, alarm.minute)}"))
+            .setContentText(localText("گوشی موقع زنگ خاموش بود", "Your device was off"))
             .setAutoCancel(true)
             .setContentIntent(mainScreen(context))
             .build(),
@@ -120,8 +122,8 @@ object Notifications {
     fun notice(context: Context, bedtime: Boolean, ringAt: Long) = manager(context).notify(
         if (bedtime) BEDTIME_ID else UPCOMING_ID,
         base(context, CHANNEL_NOTICE)
-            .setContentTitle(if (bedtime) "وقت خوابه" else "زنگ بعدی ساعت ${clock(ringAt)}")
-            .setContentText(if (bedtime) "زنگت ساعت ${clock(ringAt)} می‌خوره؛ شب بخیر" else "اگه زودتر بیدار شدی، از برنامه خاموشش کن")
+            .setContentTitle(if (bedtime) localText("وقت خوابه", "Bedtime") else localText("زنگ بعدی ساعت ${clock(ringAt)}", "Next alarm: ${clock(ringAt)}"))
+            .setContentText(if (bedtime) localText("زنگت ساعت ${clock(ringAt)} می‌خوره؛ شب بخیر", "Alarm at ${clock(ringAt)}. Good night!") else localText("اگه زودتر بیدار شدی، از برنامه خاموشش کن", "Already awake? Disable it in the app."))
             .setAutoCancel(true)
             .setContentIntent(mainScreen(context))
             .build(),

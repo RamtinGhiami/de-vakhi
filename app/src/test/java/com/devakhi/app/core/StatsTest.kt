@@ -25,6 +25,15 @@ class StatsTest {
     private fun get(history: List<HistoryEntry>, achievement: Achievement) =
         Stats.achievements(history, zone).first { it.achievement == achievement }
 
+    @Test fun newMilestonesOnlyCountQualifyingWakes() {
+        val history = (1..20).map { entry(it, hour = if (it <= 10) 5 else 7) }
+        assertTrue(get(history, Achievement.SUNRISES).unlocked)
+        assertTrue(get(history, Achievement.CLEAN_WAKES).unlocked)
+        val mixed = history.drop(1) + entry(1, 5, outcome = Outcome.MISSED) + entry(21, snoozes = 1)
+        assertEquals(9, get(mixed, Achievement.SUNRISES).value)
+        assertEquals(19, get(mixed, Achievement.CLEAN_WAKES).value)
+    }
+
     @Test fun emptyHistoryUnlocksNothing() {
         val all = Stats.achievements(emptyList(), zone)
         assertEquals(Achievement.entries.size, all.size)

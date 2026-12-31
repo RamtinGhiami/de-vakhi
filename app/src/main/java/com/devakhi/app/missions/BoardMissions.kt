@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,14 +74,14 @@ internal fun MemoryMission(config: MissionConfig, scope: MissionScope, room: Dp)
         }
     }
 
-    RoundHeader("دور", solved, config.count)
+    RoundHeader(localText("دور", "Round"), solved, config.count)
     Hint(
         when (phase) {
-            MemoryPhase.READY -> "حواست جمع باشه"
-            MemoryPhase.SHOW -> "خونه‌های روشن رو به خاطر بسپار"
-            MemoryPhase.PLAY -> "حالا همون خونه‌ها رو بزن، ${Fa.num(pattern.size - found.size)} تا مونده"
-            MemoryPhase.WRONG -> "این نبود! یه الگوی تازه بگیر"
-            MemoryPhase.RIGHT -> "آفرین!"
+            MemoryPhase.READY -> localText("حواست جمع باشه", "Focus")
+            MemoryPhase.SHOW -> localText("خونه‌های روشن رو به خاطر بسپار", "Memorize the lit tiles")
+            MemoryPhase.PLAY -> localText("حالا همون خونه‌ها رو بزن، ${Fa.num(pattern.size - found.size)} تا مونده", "Tap those tiles. Remaining: ${Fa.num(pattern.size - found.size)}")
+            MemoryPhase.WRONG -> localText("این نبود! یه الگوی تازه بگیر", "Try a new pattern")
+            MemoryPhase.RIGHT -> localText("آفرین!", "Well done!")
         },
         warning = phase == MemoryPhase.WRONG,
     )
@@ -92,8 +94,8 @@ internal fun MemoryMission(config: MissionConfig, scope: MissionScope, room: Dp)
                 lit -> colors.primary
                 else -> colors.surfaceContainerHigh
             },
-            description = "خونهٔ ${Fa.num(tile + 1)}",
-            state = if (lit) "روشن" else "خاموش",
+            description = localText("خونهٔ ${Fa.num(tile + 1)}", "Tile ${Fa.num(tile + 1)}"),
+            state = if (lit) localText("روشن", "On") else localText("خاموش", "Off"),
             onClick = {
                 if (phase == MemoryPhase.PLAY && tile !in found) {
                     scope.onActivity()
@@ -120,9 +122,9 @@ internal fun OrderMission(config: MissionConfig, scope: MissionScope, room: Dp) 
     var mistake by remember { mutableIntStateOf(0) }
     val numbers = remember(round) { Boards.order(config.difficulty, Random(scope.seed + round)) }
 
-    RoundHeader("دور", round, config.count)
+    RoundHeader(localText("دور", "Round"), round, config.count)
     Hint(
-        if (mistake > 0) "قاطی شد! از اول بزن" else "از کوچیک به بزرگ بزن",
+        if (mistake > 0) localText("قاطی شد! از اول بزن", "Start again") else localText("از کوچیک به بزرگ بزن", "Tap in ascending order"),
         warning = mistake > 0,
     )
     Board(Boards.side(config.difficulty), room) { tile ->
@@ -135,7 +137,7 @@ internal fun OrderMission(config: MissionConfig, scope: MissionScope, room: Dp) 
                 else -> colors.surfaceContainerHigh
             },
             description = null,
-            state = if (number <= reached) "زده شده" else null,
+            state = if (number <= reached) localText("زده شده", "Tapped") else null,
             onClick = {
                 if (number > reached) {
                     scope.onActivity()

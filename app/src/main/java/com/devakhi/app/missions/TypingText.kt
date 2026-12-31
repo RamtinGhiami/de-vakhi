@@ -2,7 +2,11 @@ package com.devakhi.app.missions
 
 /** Sentences of the typing mission and the forgiving comparison with what was typed. */
 object TypingText {
-    val sentences = listOf(
+    val sentences get() = if (com.devakhi.app.core.Store.state.value.settings.english) listOf(
+        "Today starts with one step", "I am ready for a new morning", "Open the window and let in the light",
+        "Every day is a fresh start", "Time to get moving", "I keep the promises I make to myself",
+    ) else persian
+    private val persian = listOf(
         "امروز روز خوبیه، پاشو بسازش",
         "خورشید دراومده، نوبت منه",
         "پنج دقیقه خواب دیگه دردی دوا نمی‌کنه",

@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import android.util.Log
 import android.util.Size
 import androidx.camera.core.Camera
@@ -75,6 +77,7 @@ internal fun CameraView(
     analyze: (ImageProxy) -> (() -> Unit)?,
     onFailure: () -> Unit,
     modifier: Modifier = Modifier,
+    front: Boolean = false,
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
@@ -122,7 +125,8 @@ internal fun CameraView(
         try {
             provider = ProcessCameraProvider.awaitInstance(context)
             val back = CameraSelector.DEFAULT_BACK_CAMERA
-            val selector = if (provider.hasCamera(back)) back else CameraSelector.DEFAULT_FRONT_CAMERA
+            val selfie = CameraSelector.DEFAULT_FRONT_CAMERA
+            val selector = if ((front && provider.hasCamera(selfie)) || !provider.hasCamera(back)) selfie else back
             preview.setSurfaceProvider(view.surfaceProvider)
             opened = provider.bindToLifecycle(owner, selector, preview, analysis)
             opened.cameraInfo.cameraState.observe(owner, onState)
@@ -155,7 +159,7 @@ internal fun CameraView(
             ) {
                 Icon(
                     painterResource(R.drawable.ic_mission_torch),
-                    contentDescription = if (torch) "چراغ رو خاموش کن" else "چراغ رو روشن کن",
+                    contentDescription = if (torch) localText("چراغ رو خاموش کن", "Torch off") else localText("چراغ رو روشن کن", "Torch on"),
                 )
             }
         }

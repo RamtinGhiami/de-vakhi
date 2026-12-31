@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import android.hardware.Sensor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,11 +54,11 @@ internal fun LightMission(
     CountRing(held.coerceAtMost(config.count), config.count, room)
     Hint(
         when (step) {
-            LightGate.Step.SETTLE -> "بذار نور اتاق رو ببینم"
-            LightGate.Step.COVER -> "این‌جا که روشنه! با دستت بالای گوشی رو بپوشون"
+            LightGate.Step.SETTLE -> localText("بذار نور اتاق رو ببینم", "Checking light")
+            LightGate.Step.COVER -> localText("این‌جا که روشنه! با دستت بالای گوشی رو بپوشون", "Cover the light sensor at the top")
             LightGate.Step.SHINE ->
-                if (held == 0) "حالا نور می‌خوام: چراغ رو روشن کن یا برو جلوی نور" else "خوبه، همین‌جا نگهش دار"
-            LightGate.Step.DONE -> "آفرین!"
+                if (held == 0) localText("حالا نور می‌خوام: چراغ رو روشن کن یا برو جلوی نور", "Turn on a light or move into daylight") else localText("خوبه، همین‌جا نگهش دار", "Hold it there")
+            LightGate.Step.DONE -> localText("آفرین!", "Well done!")
         },
         warning = step == LightGate.Step.COVER,
     )

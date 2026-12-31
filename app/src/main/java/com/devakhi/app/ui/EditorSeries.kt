@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,21 +52,21 @@ internal fun EditorSeriesSheet(alarms: List<Alarm>, onCreate: (List<Alarm>) -> U
 
     val template = alarms.firstOrNull { it.id == templateId } ?: Alarm(hour = 0, minute = 0)
     val series = alarmSeries(template, hour, minute, interval, count)
-    val templates = listOf(0 to "تازه (پازل ریاضی)") + alarms.map {
-        it.id to "مثل ${it.label.ifBlank { Fa.time(it.hour, it.minute) }}"
+    val templates = listOf(0 to localText("تازه (پازل ریاضی)", "New (math)")) + alarms.map {
+        it.id to localText("مثل ${it.label.ifBlank { Fa.time(it.hour, it.minute) }}", "Like ${it.label.ifBlank { Fa.time(it.hour, it.minute) }}")
     }
 
-    SunSheet(onDismiss, "چند زنگ پشت سر هم") {
-        Text("اولیش کِی؟", style = MaterialTheme.typography.titleMedium)
+    SunSheet(onDismiss, localText("چند زنگ پشت سر هم", "Alarm series")) {
+        Text(localText("اولیش کِی؟", "Start time"), style = MaterialTheme.typography.titleMedium)
         EditorWheels(hour, minute, onType = { typing = true }, onHour = { hour = it }, onMinute = { minute = it })
-        SunSlider("فاصله", "${Fa.num(interval)} دقیقه", interval, 1..30) { interval = it }
-        SunSlider("چند تا؟", Fa.num(count), count, 2..10) { count = it }
-        Text("تنظیماتش مثل کدوم باشه؟", style = MaterialTheme.typography.titleMedium)
+        SunSlider(localText("فاصله", "Interval"), localText("${Fa.num(interval)} دقیقه", "${Fa.num(interval)} min"), interval, 1..30) { interval = it }
+        SunSlider(localText("چند تا؟", "Count"), Fa.num(count), count, 2..10) { count = it }
+        Text(localText("تنظیماتش مثل کدوم باشه؟", "Copy settings from"), style = MaterialTheme.typography.titleMedium)
         ChoiceChips(templates, templateId, { templateId = it })
         EditorHint(
             "${Fa.days(template.days)}: " + series.joinToString("، ") { Fa.time(it.hour, it.minute) },
         )
-        PrimaryButton("بساز", { onCreate(series) }, Modifier.fillMaxWidth())
+        PrimaryButton(localText("بساز", "Create"), { onCreate(series) }, Modifier.fillMaxWidth())
     }
     if (typing) {
         EditorTimeDialog(

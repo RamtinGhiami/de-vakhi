@@ -28,18 +28,18 @@ data class DvColors(
 
 // Even the brightest dawn stays dark enough for the light text of the dark theme.
 internal val DarkDvColors = DvColors(
-    nightTop = Color(0xFF0A0D12), nightMiddle = Color(0xFF0E1116), nightBottom = Color(0xFF131A24),
-    dawnTop = Color(0xFF121A28), dawnMiddle = Color(0xFF1C2638), dawnBottom = Color(0xFF34313A),
-    glass = Color(0xE6191F28), glassQuiet = Color(0x80151A22), hairline = Color(0x1FFFFFFF),
-    sunStart = Color(0xFFA9C1EE), sunEnd = Color(0xFF8FAAE0), onSun = Color(0xFF0C1B36),
-    glow = Color(0xFF7A8FC0), star = Color(0xFFDDE4F2),
+    nightTop = Color(0xFF07111D), nightMiddle = Color(0xFF0A1624), nightBottom = Color(0xFF102336),
+    dawnTop = Color(0xFF0B1929), dawnMiddle = Color(0xFF162A3D), dawnBottom = Color(0xFF342C2A),
+    glass = Color(0xF5122334), glassQuiet = Color(0xC0101E2D), hairline = Color(0x1FFFFFFF),
+    sunStart = Color(0xFFF6CA98), sunEnd = Color(0xFFDFA365), onSun = Color(0xFF301C0B),
+    glow = Color(0xFFB37646), star = Color(0xFFDDE4F2),
 )
 
 internal val LightDvColors = DvColors(
     nightTop = Color(0xFFE9EDF2), nightMiddle = Color(0xFFF1F3F6), nightBottom = Color(0xFFF5F6F8),
     dawnTop = Color(0xFFE3EAF4), dawnMiddle = Color(0xFFEFF1F5), dawnBottom = Color(0xFFF4EFE8),
     glass = Color(0xF2FFFFFF), glassQuiet = Color(0x99FFFFFF), hairline = Color(0x1F1B2740),
-    sunStart = Color(0xFF27476F), sunEnd = Color(0xFF355A87), onSun = Color.White,
+    sunStart = Color(0xFF804215), sunEnd = Color(0xFF914F1D), onSun = Color.White,
     glow = Color(0xFFD9C3A0), star = Color(0x00FFFFFF),
 )
 

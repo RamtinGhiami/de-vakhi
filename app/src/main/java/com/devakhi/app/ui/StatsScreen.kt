@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import com.devakhi.app.core.Xp
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.background
@@ -26,8 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -73,7 +73,7 @@ private const val MONTH_MILLIS = 30 * 24 * 60 * 60_000L
 @Composable
 fun StatsScreen() {
     val state by Store.state.collectAsStateWithLifecycle()
-    val now = rememberOnResume { System.currentTimeMillis() }.value
+    val now = rememberNow(Unit)
     val history = state.history
     val zone = ZoneId.systemDefault()
     val streak = remember(history, zone) { Stats.streak(history, zone) }
@@ -89,7 +89,7 @@ fun StatsScreen() {
         ) {
             item {
                 Text(
-                    "بیدارشدن‌هات",
+                    localText("گزارش بیداری", "Wake report"),
                     Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall,
                 )
@@ -98,23 +98,29 @@ fun StatsScreen() {
                 val level = Xp.level(state.xp)
                 val from = Xp.levelStart(level)
                 val to = Xp.levelStart(level + 1)
-                SectionCard("سطح ${Fa.num(level)}", summary = "${Fa.num(to - state.xp)} امتیاز تا سطح بعدی") {
+                val title = listOf(localText("سپیده", "Dawn"), localText("پرتو", "Ray"), localText("طلوع", "Sunrise"), localText("سحرخیز", "Early bird"), localText("پیشگام", "Pioneer"))[(level - 1).coerceIn(0, 4)]
+                SectionCard(localText("سطح ${Fa.num(level)} · $title", "Level ${Fa.num(level)} · $title"), summary = localText("${Fa.num(to - state.xp)} امتیاز تا سطح بعدی", "${Fa.num(to - state.xp)} XP to next level")) {
                     LinearProgressIndicator(
                         progress = { (state.xp - from).toFloat() / (to - from) },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text("مجموع: ${Fa.num(state.xp)} امتیاز")
+                    Text(localText("مجموع: ${Fa.num(state.xp)} امتیاز", "Total: ${Fa.num(state.xp)} XP"))
                 }
             }
+            if (state.settings.motivation) item {
+                val (goal, done) = remember(history, now) { com.devakhi.app.core.dailyGoal(history, now) }
+                SectionCard(if (done) localText("هدف امروز تکمیل شد ✓", "Daily goal achieved ✓") else localText("هدف امروز", "Daily goal")) { Text(goal) }
+            }
+            item { ChallengeCard(history, now) }
             if (history.isEmpty()) {
                 item {
                     EmptyState(
-                        "هنوز خبری نیست",
-                        "یه زنگ روشن کن. از فردا صبح، حساب بیدارشدن‌هات رو این‌جا نگه می‌دارم.",
+                        localText("هنوز بیداری ثبت نشده است", "No wake-ups yet"),
+                        localText("پس از اولین زنگ، نتیجهٔ بیداری در این بخش نمایش داده می‌شود.", "Your results will appear after the first alarm."),
                     )
                 }
             } else {
-                item { StreakCard(streak, remember(history, zone) { Stats.bestStreak(history, zone) }) }
+                item { StreakCard(streak, remember(history, zone) { Stats.bestStreak(history, zone) }, state.settings.motivation) }
                 item { MonthRow(history.filter { it.startedAt >= now - MONTH_MILLIS }) }
                 item {
                     WeekCard(
@@ -125,12 +131,12 @@ fun StatsScreen() {
             }
             item {
                 SupportHeading(
-                    "نشان‌ها: ${Fa.num(badges.count { it.unlocked })} از ${Fa.num(badges.size)}",
+                    localText("نشان‌ها: ${Fa.num(badges.count { it.unlocked })} از ${Fa.num(badges.size)}", "Badges: ${Fa.num(badges.count { it.unlocked })} of ${Fa.num(badges.size)}"),
                 )
             }
             items(badges.chunked(2)) { BadgeRow(it) }
             if (history.isNotEmpty()) {
-                item { SupportHeading("زنگ‌های اخیر") }
+                item { SupportHeading(localText("زنگ‌های اخیر", "Recent alarms")) }
                 // Without keys: two alarms can have started in the same millisecond.
                 items(history.takeLast(RECENT).asReversed()) { HistoryRow(it, zone) }
             }
@@ -139,16 +145,19 @@ fun StatsScreen() {
 }
 
 @Composable
-private fun StreakCard(streak: Int, best: Int) {
+private fun StreakCard(streak: Int, best: Int, motivation: Boolean) {
     GlassCard(highlight = streak > 0) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Box(Modifier.size(88.dp).background(Dv.sun, CircleShape), contentAlignment = Alignment.Center) {
-                Text(Fa.num(streak), style = MaterialTheme.typography.displaySmall, color = Dv.colors.onSun)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (motivation) Icon(androidx.compose.ui.res.painterResource(if (streak > 0) com.devakhi.app.R.drawable.ic_flame else com.devakhi.app.R.drawable.ic_sleep), null, Modifier.size(24.dp), tint = Dv.colors.onSun)
+                    Text(Fa.num(streak), style = MaterialTheme.typography.headlineMedium, color = Dv.colors.onSun)
+                }
             }
             Column(Modifier.weight(1f)) {
-                Text("روز پشت سر هم", style = MaterialTheme.typography.titleLarge)
-                SupportNote(if (streak > 0) "همین‌جوری برو جلو!" else "از زنگ بعدی دوباره شروع می‌کنیم.")
-                SupportNote("رکوردت: ${Fa.num(best)} روز")
+                Text(localText("روز پشت سر هم", "Days in a row"), style = MaterialTheme.typography.titleLarge)
+                SupportNote(if (streak > 0) localText("روند بیداری موفق", "Wake-up streak") else localText("شروع دوباره از زنگ بعدی", "Start again with your next alarm"))
+                SupportNote(localText("بهترین عملکرد: ${Fa.num(best)} روز", "Best: ${Fa.num(best)} days"))
             }
         }
     }
@@ -157,7 +166,7 @@ private fun StreakCard(streak: Int, best: Int) {
 @Composable
 private fun MonthRow(month: List<HistoryEntry>) {
     val awake = month.count { it.outcome == Outcome.AWAKE }
-    val rate = if (month.isEmpty()) "–" else "${Fa.num((awake * 100f / month.size).roundToInt())}٪"
+    val rate = if (month.isEmpty()) "–" else localText("${Fa.num((awake * 100f / month.size).roundToInt())}٪", "${Fa.num((awake * 100f / month.size).roundToInt())}%")
     val snoozes = if (month.isEmpty()) {
         "–"
     } else {
@@ -166,8 +175,8 @@ private fun MonthRow(month: List<HistoryEntry>) {
     }
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val tile = Modifier.weight(1f).fillMaxHeight()
-        StatTile(rate, "بیداری در ۳۰ روز", tile)
-        StatTile(snoozes, "میانگین چرت", tile)
+        StatTile(rate, localText("بیداری در ۳۰ روز", "30-day success"), tile)
+        StatTile(snoozes, localText("میانگین چرت", "Avg snoozes"), tile)
     }
 }
 
@@ -201,19 +210,30 @@ private fun Badge(progress: Progress, modifier: Modifier) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (progress.unlocked) Icons.Filled.Star else Icons.Filled.Lock,
+                painter = androidx.compose.ui.res.painterResource(
+                    when (progress.achievement) {
+                        Achievement.SUNRISES, Achievement.EARLY_BIRD -> com.devakhi.app.R.drawable.ic_mission_light
+                        Achievement.ALL_ROUNDER -> com.devakhi.app.R.drawable.ic_mission_memory
+                        Achievement.CLEAN_WAKES, Achievement.NO_SNOOZE_WEEK -> com.devakhi.app.R.drawable.ic_precision
+                        else -> com.devakhi.app.R.drawable.ic_merit
+                    },
+                ),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
                 tint = if (progress.unlocked) Dv.colors.onSun else colors.onSurfaceVariant,
             )
         }
+        if (!progress.unlocked) LinearProgressIndicator(
+            progress = { progress.value.toFloat() / progress.achievement.target },
+            modifier = Modifier.fillMaxWidth(),
+        )
         Text(title, style = MaterialTheme.typography.titleSmall)
         Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         Text(
             if (progress.unlocked) {
-                "گرفتی!"
+                localText("دریافت شده", "Unlocked")
             } else {
-                "${Fa.num(progress.value)} از ${Fa.num(progress.achievement.target)}"
+                localText("${Fa.num(progress.value)} از ${Fa.num(progress.achievement.target)}", "${Fa.num(progress.value)} of ${Fa.num(progress.achievement.target)}")
             },
             style = MaterialTheme.typography.labelMedium,
             color = colors.primary,
@@ -222,20 +242,22 @@ private fun Badge(progress: Progress, modifier: Modifier) {
 }
 
 private fun badgeText(achievement: Achievement): Pair<String, String> = when (achievement) {
-    Achievement.FIRST_WAKE -> "اولین بیداری" to "یه بار با زنگ پاشو"
-    Achievement.STREAK_3 -> "گرم شدی" to "۳ روز پشت سر هم"
-    Achievement.STREAK_7 -> "یه هفتهٔ کامل" to "۷ روز پشت سر هم"
-    Achievement.STREAK_30 -> "آهنین" to "۳۰ روز پشت سر هم"
-    Achievement.NO_SNOOZE_WEEK -> "چرت بی چرت" to "۷ روز زنگ بدون چرت"
-    Achievement.EARLY_BIRD -> "سحرخیز" to "زنگ بین ۳ تا ۶ صبح"
-    Achievement.FIFTY_WAKES -> "کهنه‌کار" to "۵۰ بار بیداری"
-    Achievement.ALL_ROUNDER -> "همه‌فن‌حریف" to "۵ جور مأموریت مختلف"
+    Achievement.SUNRISES -> localText("پیش از طلوع", "Before sunrise") to localText("۱۰ بیداری بین ۳ تا ۶ صبح", "10 wakes at 3–6 am")
+    Achievement.CLEAN_WAKES -> localText("بی‌درنگ", "Instant") to localText("۲۰ بیداری بدون تعویق", "20 wakes without snoozing")
+    Achievement.FIRST_WAKE -> localText("اولین بیداری", "First wake") to localText("یک بیداری موفق", "One successful wake")
+    Achievement.STREAK_3 -> localText("آغاز نظم", "Consistency") to localText("۳ روز پشت سر هم", "3 alarm days in a row")
+    Achievement.STREAK_7 -> localText("ثبات هفتگی", "Weekly rhythm") to localText("۷ روز پشت سر هم", "7 alarm days in a row")
+    Achievement.STREAK_30 -> localText("آهنین", "Iron will") to localText("۳۰ روز پشت سر هم", "30 alarm days in a row")
+    Achievement.NO_SNOOZE_WEEK -> localText("هفتهٔ بدون تعویق", "No-snooze week") to localText("۷ روز زنگ بدون چرت", "7 days without snoozing")
+    Achievement.EARLY_BIRD -> localText("سحرخیز", "Early bird") to localText("زنگ بین ۳ تا ۶ صبح", "Alarm at 3–6 am")
+    Achievement.FIFTY_WAKES -> localText("کهنه‌کار", "Veteran") to localText("۵۰ بار بیداری", "50 wake-ups")
+    Achievement.ALL_ROUNDER -> localText("مهارت متنوع", "All-rounder") to localText("۵ نوع مأموریت متفاوت", "5 different mission types")
 }
 
 @Composable
 private fun WeekCard(today: LocalDate, byDay: Map<LocalDate, List<HistoryEntry>>) {
     val saturday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SATURDAY))
-    SectionCard("این هفته") {
+    SectionCard(localText("این هفته", "This week")) {
         Row(Modifier.fillMaxWidth()) {
             Fa.week.forEachIndexed { offset, iso ->
                 val date = saturday.plusDays(offset.toLong())
@@ -256,7 +278,7 @@ private fun worst(day: List<HistoryEntry>): Outcome? = when {
 @Composable
 private fun DayMark(iso: Int, today: Boolean, outcome: Outcome?, modifier: Modifier) {
     val look = outcome?.let { outcomeLook(it) }
-    val description = "${Fa.dayName(iso)}: ${look?.text ?: "بدون زنگ"}"
+    val description = "${Fa.dayName(iso)}: ${look?.text ?: localText("بدون زنگ", "No alarm")}"
     Column(
         modifier.clearAndSetSemantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -288,9 +310,9 @@ private fun HistoryRow(entry: HistoryEntry, zone: ZoneId) {
     GlassCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(entry.label.ifBlank { "زنگ" }, style = MaterialTheme.typography.titleMedium)
-                SupportNote("${Fa.date(entry.startedAt)}، ساعت ${Fa.time(start.hour, start.minute)}")
-                if (entry.snoozes > 0) SupportNote("${Fa.num(entry.snoozes)} بار چرت")
+                Text(entry.label.ifBlank { localText("زنگ", "Alarm") }, style = MaterialTheme.typography.titleMedium)
+                SupportNote(localText("${Fa.date(entry.startedAt)}، ساعت ${Fa.time(start.hour, start.minute)}", "${Fa.date(entry.startedAt)} at ${Fa.time(start.hour, start.minute)}"))
+                if (entry.snoozes > 0) SupportNote(localText("${Fa.num(entry.snoozes)} بار چرت", "Snoozes: ${Fa.num(entry.snoozes)}"))
             }
             Surface(shape = MaterialTheme.shapes.small, color = look.container, contentColor = look.content) {
                 Text(
@@ -310,10 +332,10 @@ private fun outcomeLook(outcome: Outcome): OutcomeLook {
     val colors = MaterialTheme.colorScheme
     return when (outcome) {
         Outcome.AWAKE ->
-            OutcomeLook("بیدار شدی", Icons.Filled.Check, colors.tertiaryContainer, colors.onTertiaryContainer)
+            OutcomeLook(localText("بیدار شدی", "Awake"), Icons.Filled.Check, colors.tertiaryContainer, colors.onTertiaryContainer)
         Outcome.EMERGENCY ->
-            OutcomeLook("خروج اضطراری", Icons.Filled.Warning, colors.secondaryContainer, colors.onSecondaryContainer)
+            OutcomeLook(localText("خروج اضطراری", "Emergency exit"), Icons.Filled.Warning, colors.secondaryContainer, colors.onSecondaryContainer)
         Outcome.MISSED ->
-            OutcomeLook("از دست رفت", Icons.Filled.Close, colors.errorContainer, colors.onErrorContainer)
+            OutcomeLook(localText("از دست رفت", "Missed"), Icons.Filled.Close, colors.errorContainer, colors.onErrorContainer)
     }
 }

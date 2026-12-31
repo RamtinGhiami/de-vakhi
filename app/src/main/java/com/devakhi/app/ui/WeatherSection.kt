@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,25 +41,25 @@ internal fun WeatherSection(settings: Settings, change: ((Settings) -> Settings)
     var query by rememberSaveable { mutableStateOf("") }
     var found by remember { mutableStateOf<List<City>?>(null) }
     var searching by remember { mutableStateOf(false) }
-    SectionCard("آسمون زنده") {
+    SectionCard(localText("آسمان زنده", "Live sky")) {
         SwitchRow(
-            title = "پس‌زمینه مطابق هوای شهرت",
-            summary = "آفتاب، ابر، بارون، برف و مه. برای این کار اینترنت لازمه و فقط مختصات شهر فرستاده می‌شه " +
-                "(سرویس open-meteo).",
+            title = localText("نمایش وضعیت هوای شهر", "Show local weather"),
+            summary = localText("برای جست‌وجو، نام شهر و برای دریافت وضعیت هوا، مختصات شهر ارسال می‌شود ", "Search sends your city name. Forecasts use city coordinates ") +
+                localText("(سرویس open-meteo).", "via Open-Meteo."),
             checked = settings.weather,
             onCheckedChange = { on -> change { it.copy(weather = on) } },
         )
         if (!settings.weather) return@SectionCard
-        if (settings.city.isNotEmpty()) Text("شهر: ${settings.city}", style = MaterialTheme.typography.titleMedium)
+        if (settings.city.isNotEmpty()) Text(localText("شهر: ${settings.city}", "City: ${settings.city}"), style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("اسم شهر") },
+            label = { Text(localText("نام شهر", "City name")) },
         )
         SecondaryButton(
-            text = if (searching) "دارم می‌گردم…" else "پیدا کن",
+            text = if (searching) localText("در حال جست‌وجو…", "Searching…") else localText("جست‌وجو", "Search"),
             enabled = query.trim().length >= 2 && !searching,
             onClick = {
                 searching = true
@@ -69,7 +71,7 @@ internal fun WeatherSection(settings: Settings, change: ((Settings) -> Settings)
             modifier = Modifier.fillMaxWidth(),
         )
         found?.let { cities ->
-            if (cities.isEmpty()) Text("چیزی پیدا نشد. اینترنت و اسم شهر رو ببین.")
+            if (cities.isEmpty()) Text(localText("نتیجه‌ای یافت نشد. نام شهر و اتصال اینترنت را بررسی کنید.", "No results. Check spelling and connection."))
             cities.forEach { city ->
                 SettingRow(title = city.name, summary = city.region, onClick = {
                     change {

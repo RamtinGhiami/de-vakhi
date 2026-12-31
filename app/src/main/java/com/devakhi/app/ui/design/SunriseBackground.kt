@@ -29,6 +29,7 @@ import com.devakhi.app.core.Weather
 fun SunriseBackground(
     progress: Float,
     modifier: Modifier = Modifier,
+    showWeather: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val sky = Dv.colors
@@ -59,7 +60,12 @@ fun SunriseBackground(
                 }
             },
     ) {
-        WeatherSky(weather, day, sky.star, fade = 1f - p, Modifier.fillMaxSize())
+        if (showWeather) {
+            WeatherSky(
+                weather, day, sky.star, fade = 1f - p, modifier = Modifier.fillMaxSize(),
+                animated = settings.animatedSky && settings.weather,
+            )
+        }
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
             content()
         }

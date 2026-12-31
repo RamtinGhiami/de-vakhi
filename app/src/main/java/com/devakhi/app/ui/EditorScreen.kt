@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -80,12 +82,13 @@ import java.time.ZoneId
 /** A change to the draft. Sections send changes, not whole alarms, so that two at once both count. */
 internal typealias EditorUpdate = ((Alarm) -> Alarm) -> Unit
 
-private enum class EditorSection(val title: String) {
-    DAYS("کِی زنگ بزنه؟"),
-    MISSIONS("برای خاموش کردن باید…"),
-    SOUND("صدا"),
-    SNOOZE("چرت"),
-    EXTRAS("بیشتر"),
+private enum class EditorSection(private val label: () -> String) {
+    DAYS({ localText("کِی زنگ بزنه؟", "Schedule") }),
+    MISSIONS({ localText("برای خاموش کردن باید…", "To stop the alarm…") }),
+    SOUND({ localText("صدا", "Sound") }),
+    SNOOZE({ localText("چرت", "Snooze") }),
+    EXTRAS({ localText("بیشتر", "More") });
+    val title get() = label()
 }
 
 @Composable
@@ -163,14 +166,14 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
     LifecycleResumeEffect(Unit) {
         onPauseOrDispose { play(null) }
     }
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    fun acceptSound(uri: android.net.Uri?) {
         if (uri != null) {
             importing = true
             scope.launch {
                 val sound = importSound(context, uri)
                 importing = false
                 if (sound == null) {
-                    messages?.show("این فایل باز نشد. یه آهنگ دیگه (تا ۳۰ مگابایت) انتخاب کن")
+                    messages?.show(localText("این فایل باز نشد. یه آهنگ دیگه (تا ۳۰ مگابایت) انتخاب کن", "Choose another audio file under 30 MB."))
                 } else {
                     update {
                         it.copy(sound = Sounds.CUSTOM, customSoundFile = sound.file, customSoundName = sound.name)
@@ -178,6 +181,10 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
                 }
             }
         }
+    }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { acceptSound(it) }
+    val recorder = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) acceptSound(result.data?.data)
     }
     fun registered(type: MissionType, message: String, change: (MissionConfig) -> MissionConfig) {
         // The camera may report more than once.
@@ -188,7 +195,7 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
     }
     fun cameraFailed() {
         registering = null
-        messages?.show("دوربین باز نشد")
+        messages?.show(localText("دوربین باز نشد", "Camera unavailable"))
     }
 
     val tried = draft.missions.firstOrNull { it.type == trying }
@@ -196,23 +203,23 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
         tried != null -> EditorTrial(
             mission = tried,
             onDone = {
-                if (trying != null) messages?.show("آفرین! صبح هم همینه")
+                if (trying != null) messages?.show(localText("آفرین! صبح هم همینه", "Mission complete"))
                 trying = null
             },
             onClose = { trying = null },
         )
-        registering == MissionType.BARCODE -> EditorFullScreen("اسکن بارکد", { registering = null }) {
-            EditorRegisterHint("یه چیزی رو اسکن کن که از تخت دوره؛ مثلاً پشت خمیردندون. صبح باید بری سراغ همون.")
+        registering == MissionType.BARCODE -> EditorFullScreen(localText("اسکن بارکد", "Scan barcode"), { registering = null }) {
+            EditorRegisterHint(localText("یه چیزی رو اسکن کن که از تخت دوره؛ مثلاً پشت خمیردندون. صبح باید بری سراغ همون.", "Scan something away from bed, like your toothpaste."))
             BarcodeScanner(
-                { code -> registered(MissionType.BARCODE, "بارکد ثبت شد") { it.copy(barcode = code) } },
+                { code -> registered(MissionType.BARCODE, localText("بارکد ثبت شد", "Barcode saved")) { it.copy(barcode = code) } },
                 ::cameraFailed,
                 Modifier.fillMaxWidth().weight(1f),
             )
         }
-        registering == MissionType.PHOTO -> EditorFullScreen("عکس از جای مشخص", { registering = null }) {
-            EditorRegisterHint("از یه جایی دور از تخت عکس بگیر؛ مثلاً روشویی. صبح باید از همون‌جا عکس بگیری.")
+        registering == MissionType.PHOTO -> EditorFullScreen(localText("عکس از جای مشخص", "Match a photo"), { registering = null }) {
+            EditorRegisterHint(localText("از یه جایی دور از تخت عکس بگیر؛ مثلاً روشویی. صبح باید از همون‌جا عکس بگیری.", "Photograph a place away from bed. Match it in the morning."))
             PhotoCapture(
-                { file: String -> registered(MissionType.PHOTO, "عکس ثبت شد") { it.copy(photo = file) } },
+                { file: String -> registered(MissionType.PHOTO, localText("عکس ثبت شد", "Photo saved")) { it.copy(photo = file) } },
                 ::cameraFailed,
                 Modifier.fillMaxWidth().weight(1f),
             )
@@ -230,17 +237,17 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
                 onTest = {
                     play(null)
                     if (Store.state.value.session?.test == false) {
-                        messages?.show("اول زنگِ الان رو تموم کن")
+                        messages?.show(localText("اول زنگِ الان رو تموم کن", "Finish the current alarm first"))
                     } else {
                         Engine.test(context, draft)
-                        messages?.show("۱۰ ثانیهٔ دیگه زنگ می‌خوره")
+                        messages?.show(localText("۱۰ ثانیهٔ دیگه زنگ می‌خوره", "Alarm in 10 seconds"))
                     }
                 },
                 onSave = {
                     val now = System.currentTimeMillis()
                     val zone = ZoneId.systemDefault()
                     if (NextRing.of(draft.copy(enabled = true, skipUntil = 0), now, zone) == null) {
-                        messages?.show("این تاریخ و ساعت گذشته؛ عوضش کن")
+                        messages?.show(localText("این تاریخ و ساعت گذشته؛ عوضش کن", "Choose a future date and time"))
                     } else {
                         val id = saveDraft(context, draft)
                         messages?.show(armedMessage(id))
@@ -250,19 +257,19 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
             ) {
                 EditorTimeCard(draft, update)
                 SectionCard(title = null) {
-                    EditorRow("روزها", daysSummary(draft)) { section = EditorSection.DAYS }
-                    EditorRow("مأموریت‌ها", missionsSummary(draft, permissionCheck)) {
+                    EditorRow(localText("روزها", "Days"), daysSummary(draft)) { section = EditorSection.DAYS }
+                    EditorRow(localText("مأموریت‌ها", "Missions"), missionsSummary(draft, permissionCheck)) {
                         section = EditorSection.MISSIONS
                     }
-                    EditorRow("صدا", soundSummary(draft)) { section = EditorSection.SOUND }
-                    EditorRow("چرت", snoozeSummary(draft)) { section = EditorSection.SNOOZE }
-                    EditorRow("بیشتر", extrasSummary(draft)) { section = EditorSection.EXTRAS }
+                    EditorRow(localText("صدا", "Sound"), soundSummary(draft)) { section = EditorSection.SOUND }
+                    EditorRow(localText("چرت", "Snooze"), snoozeSummary(draft)) { section = EditorSection.SNOOZE }
+                    EditorRow(localText("بیشتر", "More"), extrasSummary(draft)) { section = EditorSection.EXTRAS }
                 }
                 if (initial.id != 0) {
                     TextButton(
                         onClick = { deleting = true },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text("حذف زنگ", color = MaterialTheme.colorScheme.error) }
+                    ) { Text(localText("حذف زنگ", "Delete alarm"), color = MaterialTheme.colorScheme.error) }
                 }
             }
             section?.let { open ->
@@ -271,12 +278,12 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
                     picking = false
                     section = null
                 }
-                SunSheet(::close, if (picking) "با چی بیدارت کنم؟" else open.title) {
+                SunSheet(::close, if (picking) localText("با چی بیدارت کنم؟", "Choose a mission") else open.title) {
                     when (open) {
                         EditorSection.DAYS -> EditorDaysContent(draft, update)
                         EditorSection.MISSIONS -> if (picking) {
                             EditorMissionPicker(draft.missions.map { it.type }, ::add)
-                            TextButton(onClick = { picking = false }) { Text("برگشت") }
+                            TextButton(onClick = { picking = false }) { Text(localText("برگشت", "Back")) }
                         } else {
                             EditorMissionsContent(
                                 draft = draft,
@@ -300,16 +307,22 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
                             playing = playing,
                             onPlay = ::play,
                             importing = importing,
+                            onRecord = {
+                                play(null)
+                                runCatching {
+                                    recorder.launch(android.content.Intent(android.provider.MediaStore.Audio.Media.RECORD_SOUND_ACTION))
+                                }.onFailure { messages?.show(localText("ضبط‌کننده‌ای پیدا نشد. یک فایل صوتی انتخاب کنید.", "No recorder found. Select an audio file.")) }
+                            },
                             onPickFile = {
                                 play(null)
                                 runCatching { filePicker.launch(arrayOf("audio/*")) }
-                                    .onFailure { messages?.show("برنامه‌ای برای انتخاب فایل پیدا نشد") }
+                                    .onFailure { messages?.show(localText("برنامه‌ای برای انتخاب فایل پیدا نشد", "No file picker found")) }
                             },
                         )
                         EditorSection.SNOOZE -> EditorSnoozeContent(draft, update)
                         EditorSection.EXTRAS -> EditorExtrasContent(draft, update)
                     }
-                    PrimaryButton("باشه", ::close, Modifier.fillMaxWidth())
+                    PrimaryButton(localText("باشه", "Done"), ::close, Modifier.fillMaxWidth())
                 }
             }
         }
@@ -317,20 +330,20 @@ fun EditorScreen(initial: Alarm, onClose: () -> Unit) {
 
     if (leaving) {
         ConfirmDialog(
-            title = "بدون ذخیره می‌ری؟",
-            text = "تغییراتی که دادی از بین می‌ره.",
-            confirm = "آره، بی‌خیال",
-            dismiss = "می‌مونم",
+            title = localText("بدون ذخیره می‌ری؟", "Discard changes?"),
+            text = localText("تغییراتی که دادی از بین می‌ره.", "Your changes will be lost."),
+            confirm = localText("آره، بی‌خیال", "Discard"),
+            dismiss = localText("می‌مونم", "Stay"),
             onConfirm = onClose,
             onDismiss = { leaving = false },
         )
     }
     if (deleting) {
         ConfirmDialog(
-            title = "این زنگ حذف بشه؟",
-            text = "دیگه برنمی‌گرده.",
-            confirm = "حذف کن",
-            dismiss = "نه، باشه",
+            title = localText("این زنگ حذف بشه؟", "Delete alarm?"),
+            text = localText("دیگه برنمی‌گرده.", "This cannot be undone."),
+            confirm = localText("حذف کن", "Delete"),
+            dismiss = localText("نه، باشه", "Cancel"),
             onConfirm = {
                 Engine.delete(context, initial.id)
                 onClose()
@@ -396,18 +409,18 @@ private fun EditorForm(
                 TopAppBar(
                     title = {
                         Text(
-                            if (isNew) "زنگ جدید" else "ویرایش زنگ",
+                            if (isNew) localText("زنگ جدید", "New alarm") else localText("ویرایش زنگ", "Edit alarm"),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "برگشت")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = localText("برگشت", "Back"))
                         }
                     },
                     actions = {
-                        TextButton(onClick = onTest, enabled = ready) { Text("آزمایش ۱۰ ثانیه‌ای") }
+                        TextButton(onClick = onTest, enabled = ready) { Text(localText("آزمایش ۱۰ ثانیه‌ای", "10-second test")) }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -417,7 +430,7 @@ private fun EditorForm(
             },
             bottomBar = {
                 PrimaryButton(
-                    "ذخیره",
+                    localText("ذخیره", "Save"),
                     onSave,
                     Modifier
                         .windowInsetsPadding(
@@ -459,7 +472,7 @@ private fun EditorFullScreen(
     SunriseBackground(progress = 0f) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "بستن") }
+                IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = localText("بستن", "Close")) }
                 Text(title, style = MaterialTheme.typography.titleLarge)
             }
             content()

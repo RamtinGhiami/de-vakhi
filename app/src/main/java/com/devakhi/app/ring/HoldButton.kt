@@ -1,5 +1,7 @@
 package com.devakhi.app.ring
 
+import com.devakhi.app.core.localText
+
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.background
@@ -144,8 +146,8 @@ internal fun HoldButton(
             text = when {
                 !active -> if (spoken) spokenText else text
                 // Without the running number, which a screen reader would read out every second.
-                spoken -> "شمارش شروع شد، ${Fa.num(seconds)} ثانیه. برای لغو دوباره بزن"
-                else -> "ول نکن… ${Fa.num(left)}"
+                spoken -> localText("شمارش شروع شد، ${Fa.num(seconds)} ثانیه. برای لغو دوباره بزن", "Countdown: ${Fa.num(seconds)} seconds. Tap again to cancel")
+                else -> localText("ول نکن… ${Fa.num(left)}", "Keep holding… ${Fa.num(left)}")
             },
             style = MaterialTheme.typography.titleMedium,
             color = colors.onSurface,

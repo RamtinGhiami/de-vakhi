@@ -14,13 +14,28 @@ async function hash(token) {
 }
 
 async function body(request) {
-  const text = await request.text();
-  if (text.length > 8192) return null;
+  const limit = 8192;
+  if (!request.body || Number(request.headers.get('content-length')) > limit) return null;
+  const reader = request.body.getReader();
+  const bytes = new Uint8Array(limit);
+  let length = 0;
   try {
-    const value = JSON.parse(text);
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (length + value.byteLength > limit) {
+        await reader.cancel();
+        return null;
+      }
+      bytes.set(value, length);
+      length += value.byteLength;
+    }
+    const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, length)));
     return value && typeof value === 'object' ? value : null;
   } catch {
     return null;
+  } finally {
+    reader.releaseLock();
   }
 }
 
@@ -102,12 +117,12 @@ async function board(request, env) {
     .all();
   const me = await player(request, env);
   let mine = null;
-  if (me) {
+  if (me && !me.hidden) {
     const row = await env.DB.prepare('SELECT score, wakes FROM weekly WHERE week = ? AND player_id = ?')
       .bind(week, me.id)
       .first();
     if (row) {
-      const above = await env.DB.prepare('SELECT COUNT(*) AS n FROM weekly WHERE week = ? AND score > ?')
+      const above = await env.DB.prepare('SELECT COUNT(*) AS n FROM weekly w JOIN players p ON p.id = w.player_id WHERE w.week = ? AND w.score > ? AND p.hidden = 0')
         .bind(week, row.score)
         .first();
       mine = { id: me.id, rank: above.n + 1, ...row };
@@ -138,7 +153,7 @@ export default {
     if (request.method === 'GET' && id) return profile(env, Number(id));
 
     const me = await player(request, env);
-    if (route === 'POST /wakes') return me ? submit(request, env, me) : fail(401, 'token');
+    if (route === 'POST /wakes') return me && !me.hidden ? submit(request, env, me) : fail(401, 'token');
     if (route === 'PATCH /me') {
       if (!me) return fail(401, 'token');
       const data = await body(request);

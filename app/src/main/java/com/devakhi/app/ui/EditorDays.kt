@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +23,7 @@ internal fun alarmDate(alarm: Alarm): LocalDate? =
 internal fun daysSummary(alarm: Alarm): String {
     val date = alarmDate(alarm)
     return if (alarm.days.isEmpty() && date != null) {
-        "فقط ${Fa.date(noonOf(date), "EEEE d MMMM yyyy")}"
+        "${com.devakhi.app.core.localText("فقط", "Only")} ${Fa.date(noonOf(date), "EEEE d MMMM yyyy")}"
     } else {
         Fa.days(alarm.days)
     }
@@ -38,8 +40,8 @@ internal fun EditorDaysContent(draft: Alarm, update: EditorUpdate) {
     DayDots(draft.days, onToggle = { day -> days(if (day in draft.days) draft.days - day else draft.days + day) })
     ChoiceChips(dayShortcuts, draft.days, ::days)
     SettingRow(
-        "یه تاریخ مشخص",
-        summary = if (draft.days.isEmpty() && draft.date != null) daysSummary(draft) else "مثلاً روز امتحان یا پرواز",
+        localText("یه تاریخ مشخص", "Specific date"),
+        summary = if (draft.days.isEmpty() && draft.date != null) daysSummary(draft) else localText("مثلاً روز امتحان یا پرواز", "For an exam or a flight"),
         onClick = { picking = !picking },
     )
     if (picking) {
@@ -48,5 +50,5 @@ internal fun EditorDaysContent(draft: Alarm, update: EditorUpdate) {
             onPick = { date -> update { it.copy(days = emptySet(), date = date.toString()) } },
         )
     }
-    if (draft.days.isEmpty()) EditorHint("فقط یک‌بار می‌خوره و بعد خودش خاموش می‌شه.")
+    if (draft.days.isEmpty()) EditorHint(localText("فقط یک‌بار می‌خوره و بعد خودش خاموش می‌شه.", "Rings once and turns off automatically."))
 }

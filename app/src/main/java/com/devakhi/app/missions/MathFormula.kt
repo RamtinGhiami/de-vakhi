@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,13 +45,13 @@ import com.devakhi.app.core.Fa
 
 /** What has to be found, in words. */
 internal fun MathPrompt.question(): String = when (this) {
-    is MathPrompt.Integral -> "حاصل انتگرال چنده؟"
-    is MathPrompt.Derivative -> "مشتق تو این نقطه چنده؟"
-    is MathPrompt.Limit -> "حد چنده؟"
-    is MathPrompt.Determinant -> "دترمینان ماتریس چنده؟"
-    is MathPrompt.Linear -> "حاصل x + y چنده؟"
-    is MathPrompt.Quadratic -> "ریشهٔ بزرگ‌تر کدومه؟"
-    is MathPrompt.Sum -> "مجموع چنده؟"
+    is MathPrompt.Integral -> localText("حاصل انتگرال چنده؟", "Evaluate the integral")
+    is MathPrompt.Derivative -> localText("مشتق تو این نقطه چنده؟", "Find the derivative at this point")
+    is MathPrompt.Limit -> localText("حد چنده؟", "Find the limit")
+    is MathPrompt.Determinant -> localText("دترمینان ماتریس چنده؟", "Find the determinant")
+    is MathPrompt.Linear -> localText("حاصل x + y چنده؟", "Find x + y")
+    is MathPrompt.Quadratic -> localText("ریشهٔ بزرگ‌تر کدومه؟", "Find the larger root")
+    is MathPrompt.Sum -> localText("مجموع چنده؟", "Find the sum")
 }
 
 /** Persian digits, and whatever follows a `^` raised. */

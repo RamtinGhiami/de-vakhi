@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -90,6 +92,7 @@ private fun Host(config: MissionConfig, scope: MissionScope, modifier: Modifier)
                     MissionType.BARCODE -> BarcodeMission(active, inner, room, onBroken)
                     MissionType.SEQUENCE -> SequenceMission(active, inner, room)
                     MissionType.LIGHT -> LightMission(active, inner, room, onBroken) { sensorSilent = it }
+                    MissionType.CAMERA_SQUAT, MissionType.PUSH_UP -> PoseMission(active, inner, room, onBroken)
                     MissionType.PHOTO -> PhotoMission(active, inner, room, onBroken)
                 }
             }
@@ -112,7 +115,7 @@ private fun Host(config: MissionConfig, scope: MissionScope, modifier: Modifier)
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("نمی‌شه؟ به‌جاش ریاضی حل کن", textAlign = TextAlign.Center)
+                    Text(localText("نمی‌شه؟ به‌جاش ریاضی حل کن", "Having trouble? Solve math instead"), textAlign = TextAlign.Center)
                 }
             }
         }

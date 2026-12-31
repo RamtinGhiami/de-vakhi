@@ -2,7 +2,7 @@ package com.devakhi.app.core
 
 import kotlinx.serialization.Serializable
 
-enum class MissionType { MATH, MEMORY, ORDER, TYPING, STEPS, SHAKE, SQUAT, BARCODE, SEQUENCE, LIGHT, PHOTO }
+enum class MissionType { MATH, MEMORY, ORDER, TYPING, STEPS, SHAKE, SQUAT, BARCODE, SEQUENCE, LIGHT, PHOTO, CAMERA_SQUAT, PUSH_UP }
 
 /** 1 = easy, 2 = medium, 3 = hard (for MATH: "legendary"). */
 @Serializable
@@ -25,7 +25,8 @@ val MissionType.defaultCount: Int
         MissionType.TYPING -> 1
         MissionType.STEPS -> 25
         MissionType.SHAKE -> 40
-        MissionType.SQUAT -> 10
+        MissionType.SQUAT, MissionType.CAMERA_SQUAT -> 10
+        MissionType.PUSH_UP -> 3
         MissionType.BARCODE -> 1
         MissionType.SEQUENCE -> 2
         MissionType.LIGHT -> 5
@@ -40,6 +41,7 @@ val MissionType.countRange: IntRange
         MissionType.STEPS -> 5..200
         MissionType.SHAKE -> 10..300
         MissionType.SQUAT -> 3..50
+        MissionType.CAMERA_SQUAT, MissionType.PUSH_UP -> 1..30
         MissionType.BARCODE -> 1..1
         MissionType.SEQUENCE -> 1..5
         MissionType.LIGHT -> 3..15
@@ -131,11 +133,15 @@ data class HistoryEntry(
     val levels: List<Int> = emptyList(),
 )
 
-enum class ThemeMode { DARK, LIGHT, SYSTEM }
+enum class ThemeMode { DARK, LIGHT, SYSTEM, SCHEDULE }
 
 @Serializable
 data class Settings(
     val theme: ThemeMode = ThemeMode.DARK,
+    val lightHour: Int = 7,
+    val darkHour: Int = 19,
+    val motivation: Boolean = true,
+    val english: Boolean = false,
     /** 0: ring until the missions are done (see [SessionLogic.NEVER_LIMIT]). */
     val autoStopMinutes: Int = 0,
     val onboarded: Boolean = false,
@@ -151,6 +157,7 @@ data class Settings(
     val brighten: Boolean = true,
     /** A line to start the day with on the good-morning screen. */
     val quotes: Boolean = true,
+    val animatedSky: Boolean = true,
     /** Draw the sky after the weather of [city]; needs the internet. */
     val weather: Boolean = false,
     val city: String = "",

@@ -1,6 +1,8 @@
 package com.devakhi.app.ring
 
-internal val QUOTES = listOf(
+internal val QUOTES = com.devakhi.app.core.Challenge.entries.map { it.slogan } + listOf(
+    "با د وخی اولین قدم روزت رو بردار.",
+    "با د وخی صبح‌هات رو منظم کن.",
     "سخت‌ترین قسمتش همین بلند شدن بود که تموم شد.",
     "امروز هنوز دست‌نخورده‌ست؛ هر جور بخوای می‌سازیش.",
     "اول یه لیوان آب، بعد بقیه‌ی دنیا.",

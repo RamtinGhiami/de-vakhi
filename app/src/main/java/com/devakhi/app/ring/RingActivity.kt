@@ -43,7 +43,7 @@ class RingActivity : ComponentActivity() {
                 val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                 if (ringing) window.addFlags(flag) else window.clearFlags(flag)
             }
-            DeVakhiTheme(state.settings.theme) {
+            DeVakhiTheme(state.settings.theme, state.settings.lightHour, state.settings.darkHour, state.settings.english) {
                 AppSystemBars()
                 BackHandler(enabled = ringing) { }
                 RingScreen(session = session, settings = state.settings, onClose = ::finishAndRemoveTask)

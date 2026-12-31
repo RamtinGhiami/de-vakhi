@@ -13,6 +13,8 @@ enum class Achievement(val target: Int) {
     EARLY_BIRD(1),
     FIFTY_WAKES(50),
     ALL_ROUNDER(5),
+    SUNRISES(10),
+    CLEAN_WAKES(20),
 }
 
 /** [value] never goes past the target. */
@@ -47,7 +49,8 @@ object Stats {
                 Achievement.FIRST_WAKE, Achievement.FIFTY_WAKES -> awake.size
                 Achievement.STREAK_3, Achievement.STREAK_7, Achievement.STREAK_30 -> best
                 Achievement.NO_SNOOZE_WEEK -> clean
-                Achievement.EARLY_BIRD -> early
+                Achievement.EARLY_BIRD, Achievement.SUNRISES -> early
+                Achievement.CLEAN_WAKES -> awake.count { wake -> wake.snoozes == 0 }
                 Achievement.ALL_ROUNDER -> awake.flatMap { entry -> entry.missions }.toSet().size
             }
             Progress(it, value.coerceAtMost(it.target))

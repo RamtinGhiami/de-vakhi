@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import android.content.Context
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,9 +58,9 @@ fun HealthScreen(onBack: () -> Unit) {
     SunriseBackground(0.2f) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "برگشت") }
+                IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, localText("برگشت", "Back")) }
                 Text(
-                    "سلامت زنگ",
+                    localText("سلامت زنگ", "Alarm health"),
                     Modifier.padding(start = 4.dp).semantics { heading() },
                     style = MaterialTheme.typography.titleLarge,
                 )
@@ -72,23 +74,23 @@ fun HealthScreen(onBack: () -> Unit) {
             ) {
                 HealthItems()
                 if (guides.isNotEmpty()) {
-                    SupportHeading("مخصوص گوشی تو")
-                    SupportNote("این‌ها رو خودم نمی‌تونم چک کنم؛ یه بار دستی تنظیمشون کن.")
+                    SupportHeading(localText("مخصوص گوشی تو", "Device-specific settings"))
+                    SupportNote(localText("این‌ها رو خودم نمی‌تونم چک کنم؛ یه بار دستی تنظیمشون کن.", "Check these manually in system settings."))
                     guides.forEach { guide ->
                         SectionCard(guide.title, summary = guide.steps) {
-                            SecondaryButton("باز کردن تنظیمات", { Health.open(context, guide.screens) })
+                            SecondaryButton(localText("باز کردن تنظیمات", "Open settings"), { Health.open(context, guide.screens) })
                         }
                     }
                 }
-                SupportHeading("آزمایش")
-                SupportNote("دکمه رو بزن، گوشی رو قفل کن و ببین زنگ روی صفحهٔ قفل میاد یا نه.")
+                SupportHeading(localText("آزمایش", "Test"))
+                SupportNote(localText("دکمه رو بزن، گوشی رو قفل کن و ببین زنگ روی صفحهٔ قفل میاد یا نه.", "Lock your phone and check if the alarm appears."))
                 TestRingButton()
                 GlassCard(active = false) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.secondary)
                         SupportNote(
-                            "راستش رو بخوای: اگه گوشی خاموش باشه یا از تنظیمات «توقف اجباری» رو بزنی، " +
-                                "زنگ نمی‌خوره. هیچ برنامه‌ای نمی‌تونه جلوی این دو تا رو بگیره.",
+                            localText("راستش رو بخوای: اگه گوشی خاموش باشه یا از تنظیمات «توقف اجباری» رو بزنی، ", "If you turn off your device or force stop the app, ") +
+                                localText("زنگ نمی‌خوره. هیچ برنامه‌ای نمی‌تونه جلوی این دو تا رو بگیره.", "alarms will not ring."),
                         )
                     }
                 }
@@ -118,10 +120,10 @@ internal fun HealthItems() {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (item.fixed) {
-                    Icon(Icons.Filled.CheckCircle, "درسته", tint = MaterialTheme.colorScheme.tertiary)
+                    Icon(Icons.Filled.CheckCircle, localText("درسته", "Ready"), tint = MaterialTheme.colorScheme.tertiary)
                 } else {
                     val color = if (item.critical) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
-                    Icon(Icons.Filled.Warning, if (item.critical) "لازمه" else "بهتره باشه", tint = color)
+                    Icon(Icons.Filled.Warning, if (item.critical) localText("لازمه", "Required") else localText("بهتره باشه", "Recommended"), tint = color)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(item.title, style = MaterialTheme.typography.titleMedium)
@@ -130,7 +132,7 @@ internal fun HealthItems() {
             }
             if (!item.fixed) {
                 SecondaryButton(
-                    "درستش کن",
+                    localText("درستش کن", "Fix"),
                     {
                         if (item.permission != null) {
                             launcher.launch(item.permission)
@@ -153,14 +155,14 @@ internal fun TestRingButton() {
     val waiting = state.pendingTest != null
     PrimaryButton(
         when {
-            waiting -> "گوشی رو قفل کن، الان زنگ می‌زنم"
-            state.session != null -> "الان یه زنگ دیگه در جریانه"
-            else -> "آزمایش: ۱۰ ثانیه دیگه زنگ بزن"
+            waiting -> localText("گوشی رو قفل کن، الان زنگ می‌زنم", "Lock your phone now")
+            state.session != null -> localText("الان یه زنگ دیگه در جریانه", "Another alarm is active")
+            else -> localText("آزمایش: ۱۰ ثانیه دیگه زنگ بزن", "Test in 10 seconds")
         },
         {
             Engine.test(
                 context,
-                Alarm(hour = 0, minute = 0, label = "آزمایش", missions = listOf(MissionConfig(MissionType.MATH, 1, 1))),
+                Alarm(hour = 0, minute = 0, label = localText("آزمایش", "Test"), missions = listOf(MissionConfig(MissionType.MATH, 1, 1))),
             )
         },
         Modifier.fillMaxWidth(),

@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,8 +44,8 @@ import com.devakhi.app.ui.design.SwitchRow
 private const val MAX_MISSIONS = 4
 private val withDifficulty =
     setOf(MissionType.MATH, MissionType.MEMORY, MissionType.ORDER, MissionType.SHAKE, MissionType.SEQUENCE)
-private val difficulties = listOf(1 to "آسون", 2 to "متوسط", 3 to "سخت")
-private val mathDifficulties = listOf(1 to "آسون", 2 to "متوسط", 3 to "افسانه‌ای")
+private val difficulties get() = listOf(1 to localText("آسون", "Easy"), 2 to localText("متوسط", "Medium"), 3 to localText("سخت", "Hard"))
+private val mathDifficulties get() = listOf(1 to localText("آسون", "Easy"), 2 to localText("متوسط", "Medium"), 3 to localText("افسانه‌ای", "Legendary"))
 
 /** Missions that need something registered beforehand. */
 internal val MissionConfig.unregistered: Boolean
@@ -54,14 +56,14 @@ private val MissionType.registers: Boolean
 
 @Composable
 internal fun missionsSummary(alarm: Alarm, permissionCheck: Int): String {
-    if (alarm.missions.isEmpty()) return "فقط نگه داشتن دکمه"
+    if (alarm.missions.isEmpty()) return localText("فقط نگه داشتن دکمه", "Hold to stop")
     val context = LocalContext.current
     val broken = remember(alarm.missions, permissionCheck) {
         alarm.missions.any { !MissionSupport.isUsable(context, it) }
     }
     val names = alarm.missions.joinToString("، ") { it.type.title() }
-    val random = if (alarm.randomMission && alarm.missions.size > 1) "یکی شانسی: " else ""
-    return random + names + if (broken) " · یه چیزی کم داره!" else ""
+    val random = if (alarm.randomMission && alarm.missions.size > 1) localText("یکی شانسی: ", "Random: ") else ""
+    return random + names + if (broken) localText(" · یه چیزی کم داره!", " · Setup required") else ""
 }
 
 @Composable
@@ -79,7 +81,7 @@ internal fun EditorMissionsContent(
     onAllow: (String) -> Unit,
 ) {
     val missions = draft.missions
-    if (missions.isEmpty()) EditorHint("فقط با نگه داشتن دکمه خاموش می‌شه.")
+    if (missions.isEmpty()) EditorHint(localText("فقط با نگه داشتن دکمه خاموش می‌شه.", "Hold the button to stop the alarm."))
     missions.forEachIndexed { index, mission ->
         val type = mission.type
         GlassCard(highlight = open == type) {
@@ -115,8 +117,8 @@ internal fun EditorMissionsContent(
         val context = LocalContext.current
         if (remember { MissionSupport.hasHardware(context, MissionType.BARCODE) }) {
             SettingRow(
-                "بعدش اسکن بارکد هم بذار",
-                summary = "قدم‌ها رو توی تخت هم می‌شه تقلب کرد؛ بارکدِ توی دستشویی رو نه.",
+                localText("بعدش اسکن بارکد هم بذار", "Add barcode verification"),
+                summary = localText("قدم‌ها رو توی تخت هم می‌شه تقلب کرد؛ بارکدِ توی دستشویی رو نه.", "Scan a code away from bed to confirm your steps."),
                 icon = painterResource(MissionType.BARCODE.iconRes()),
                 onClick = { onPick(MissionType.BARCODE) },
                 trailing = { Icon(Icons.Default.Add, contentDescription = null) },
@@ -125,18 +127,18 @@ internal fun EditorMissionsContent(
     }
     if (missions.size < MAX_MISSIONS) {
         SecondaryButton(
-            "اضافه کردن مأموریت",
+            localText("اضافه کردن مأموریت", "Add mission"),
             onAdd,
             Modifier.fillMaxWidth(),
             icon = rememberVectorPainter(Icons.Default.Add),
         )
     } else {
-        EditorHint("بیشتر از ${Fa.num(MAX_MISSIONS)} تا نمی‌شه؛ همین‌ها بسه!")
+        EditorHint(localText("بیشتر از ${Fa.num(MAX_MISSIONS)} تا نمی‌شه؛ همین‌ها بسه!", "Limit: ${Fa.num(MAX_MISSIONS)} missions"))
     }
     if (missions.size > 1) {
         SwitchRow(
-            "هر روز یکی شانسی",
-            summary = "به جای همه، هر بار فقط یکیشون میاد.",
+            localText("هر روز یکی شانسی", "Random mission"),
+            summary = localText("به جای همه، هر بار فقط یکیشون میاد.", "Pick one mission at random each time."),
             checked = draft.randomMission,
             onCheckedChange = { on -> update { it.copy(randomMission = on) } },
         )
@@ -164,20 +166,20 @@ private fun EditorMissionWarning(
     val works = refused != null && MissionSupport.isUsable(context, mission)
     Text(
         when {
-            !hardware -> "گوشیت حسگرش رو نداره؛ جاش پازل ریاضی میاد."
-            works -> "بدون اجازه هم کار می‌کنه، ولی با اجازه دقیق‌تر می‌شماره."
-            refused != null -> "اجازه‌ش رو ندادی؛ تا ندی، جاش پازل ریاضی میاد."
-            mission.type == MissionType.PHOTO -> "هنوز عکسی ثبت نکردی؛ تا نکنی، جاش پازل ریاضی میاد."
-            else -> "هنوز چیزی اسکن نکردی؛ تا نکنی، جاش پازل ریاضی میاد."
+            !hardware -> localText("گوشیت حسگرش رو نداره؛ جاش پازل ریاضی میاد.", "Sensor unavailable. A math puzzle will be used.")
+            works -> localText("بدون اجازه هم کار می‌کنه، ولی با اجازه دقیق‌تر می‌شماره.", "Permission improves accuracy.")
+            refused != null -> localText("اجازه‌ش رو ندادی؛ تا ندی، جاش پازل ریاضی میاد.", "Grant permission to use this instead of math.")
+            mission.type == MissionType.PHOTO -> localText("هنوز عکسی ثبت نکردی؛ تا نکنی، جاش پازل ریاضی میاد.", "Save a reference photo or math will be used.")
+            else -> localText("هنوز چیزی اسکن نکردی؛ تا نکنی، جاش پازل ریاضی میاد.", "Save a barcode or math will be used.")
         },
         style = MaterialTheme.typography.bodyMedium,
         color = if (works) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
     )
     when {
         !hardware -> Unit
-        refused != null -> TextButton(onClick = { onAllow(refused) }) { Text("اجازه می‌دم") }
+        refused != null -> TextButton(onClick = { onAllow(refused) }) { Text(localText("اجازه می‌دم", "Allow")) }
         else -> TextButton(onClick = { onRegister(mission.type) }) {
-            Text(if (mission.type == MissionType.PHOTO) "عکس بگیر" else "اسکن کن")
+            Text(if (mission.type == MissionType.PHOTO) localText("عکس بگیر", "Take photo") else localText("اسکن کن", "Scan"))
         }
     }
 }
@@ -205,7 +207,7 @@ private fun EditorMissionOptions(
         )
         if (type == MissionType.MATH && mission.difficulty >= 3) {
             Text(
-                "افسانه‌ای واقعاً سخته؛ اول امتحانش کن، وگرنه صبح نیم ساعت زنگ می‌خوره.",
+                localText("افسانه‌ای واقعاً سخته؛ اول امتحانش کن، وگرنه صبح نیم ساعت زنگ می‌خوره.", "Try Legendary before using it for an alarm."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -213,7 +215,7 @@ private fun EditorMissionOptions(
     }
     if (range.first < range.last) {
         SunSlider(
-            title = if (type == MissionType.LIGHT) "چند ثانیه؟" else "چند تا؟",
+            title = if (type == MissionType.LIGHT) localText("چند ثانیه؟", "Seconds") else localText("چند تا؟", "Count"),
             valueText = Fa.num(mission.count),
             value = mission.count,
             range = range,
@@ -226,25 +228,25 @@ private fun EditorMissionOptions(
         )
     }
     FlowRow(verticalArrangement = Arrangement.Center) {
-        TextButton(onClick = onTry) { Text("همین حالا امتحان کن") }
+        TextButton(onClick = onTry) { Text(localText("همین حالا امتحان کن", "Try now")) }
         if (onRegister != null) {
             TextButton(onClick = onRegister) {
-                Text(if (type == MissionType.PHOTO) "عکس دوباره" else "اسکن دوباره")
+                Text(if (type == MissionType.PHOTO) localText("عکس دوباره", "Retake") else localText("اسکن دوباره", "Rescan"))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (canMoveUp) {
                 IconButton(onClick = { onMove(-1) }) {
-                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "بردن به بالا")
+                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = localText("بردن به بالا", "Move up"))
                 }
             }
             if (canMoveDown) {
                 IconButton(onClick = { onMove(1) }) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "بردن به پایین")
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = localText("بردن به پایین", "Move down"))
                 }
             }
             IconButton(onClick = onRemove) {
-                Icon(Icons.Default.Delete, contentDescription = "برداشتن ${type.title()}")
+                Icon(Icons.Default.Delete, contentDescription = localText("برداشتن ${type.title()}", "Remove ${type.title()}"))
             }
         }
     }
@@ -257,8 +259,8 @@ internal fun EditorMissionPicker(added: List<MissionType>, onPick: (MissionType)
         val hardware = remember(type) { MissionSupport.hasHardware(context, type) }
         // A session runs every type at most once, so a second one would never show up.
         val obstacle = when {
-            type in added -> "همین الان توی لیسته"
-            !hardware -> "گوشیت حسگرش رو نداره"
+            type in added -> localText("همین الان توی لیسته", "Already added")
+            !hardware -> localText("گوشیت حسگرش رو نداره", "Sensor unavailable")
             else -> null
         }
         SettingRow(

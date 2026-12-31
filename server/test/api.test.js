@@ -41,3 +41,8 @@ test('register, score once, cap, board, delete', async () => {
   assert.equal((await call('DELETE', '/me', undefined, me.token)).status, 200);
   assert.equal((await call('GET', `/players/${me.id}`)).status, 404);
 });
+
+test('oversized UTF-8 input is rejected before registration', async () => {
+  const data = { nickname: 'test', padding: '\u0627'.repeat(4200) };
+  assert.equal((await call('POST', '/register', data)).status, 400);
+});

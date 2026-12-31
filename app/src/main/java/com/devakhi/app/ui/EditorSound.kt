@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -35,13 +37,13 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-private val fades = listOf(
-    0 to "از اول بلند", 15 to "۱۵ ثانیه", 30 to "۳۰ ثانیه", 60 to "۱ دقیقه", 120 to "۲ دقیقه",
+private val fades get() = listOf(
+    0 to localText("از اول بلند", "Immediate"), 15 to localText("۱۵ ثانیه", "15 sec"), 30 to localText("۳۰ ثانیه", "30 sec"), 60 to localText("۱ دقیقه", "1 min"), 120 to localText("۲ دقیقه", "2 min"),
 )
 
 internal fun soundSummary(alarm: Alarm): String {
-    val name = if (alarm.sound == Sounds.CUSTOM) alarm.customSoundName ?: "آهنگ خودت" else Sounds.byKey(alarm.sound).title
-    return "$name · ${Fa.num(alarm.volume)}٪" + if (alarm.vibrate) " · لرزش" else ""
+    val name = if (alarm.sound == Sounds.CUSTOM) alarm.customSoundName ?: localText("آهنگ خودت", "Custom sound") else Sounds.byKey(alarm.sound).title
+    return localText("$name · ${Fa.num(alarm.volume)}٪", "$name · ${Fa.num(alarm.volume)}%") + if (alarm.vibrate) localText(" · لرزش", " · Vibrate") else ""
 }
 
 @Composable
@@ -53,23 +55,25 @@ internal fun EditorSoundContent(
     onPlay: (String?) -> Unit,
     importing: Boolean,
     onPickFile: () -> Unit,
+    onRecord: () -> Unit,
 ) {
     val custom = draft.sound == Sounds.CUSTOM
     SunSlider(
-        title = "بلندی صدا",
-        valueText = "${Fa.num(draft.volume)}٪",
+        title = localText("بلندی صدا", "Volume"),
+        valueText = localText("${Fa.num(draft.volume)}٪", "${Fa.num(draft.volume)}%"),
         value = draft.volume,
         range = 10..100,
         step = 5,
         onChange = { volume -> update { it.copy(volume = volume) } },
     )
-    Text("کم‌کم بلند بشه", style = MaterialTheme.typography.titleMedium)
+    Text(localText("کم‌کم بلند بشه", "Fade in"), style = MaterialTheme.typography.titleMedium)
     ChoiceChips(fades, draft.fadeInSeconds, { seconds -> update { it.copy(fadeInSeconds = seconds) } })
-    SwitchRow("لرزش", checked = draft.vibrate, onCheckedChange = { on -> update { it.copy(vibrate = on) } })
+    SwitchRow(localText("لرزش", "Vibrate"), checked = draft.vibrate, onCheckedChange = { on -> update { it.copy(vibrate = on) } })
+    SecondaryButton(localText("ضبط صدای زنگ", "Record alarm sound"), onRecord, Modifier.fillMaxWidth(), enabled = !importing)
     Column {
         if (draft.customSoundFile != null) {
-            val name = draft.customSoundName ?: "آهنگ خودت"
-            EditorSoundRow(name, "از فایل‌های گوشی", custom, playing == Sounds.CUSTOM, {
+            val name = draft.customSoundName ?: localText("آهنگ خودت", "Custom sound")
+            EditorSoundRow(name, localText("از فایل‌های گوشی", "Choose audio file"), custom, playing == Sounds.CUSTOM, {
                 onPlay(if (playing == Sounds.CUSTOM) null else Sounds.CUSTOM)
             }) { update { it.copy(sound = Sounds.CUSTOM) } }
         }
@@ -80,7 +84,7 @@ internal fun EditorSoundContent(
         }
     }
     SecondaryButton(
-        if (importing) "دارم کپیش می‌کنم…" else "از فایل‌های گوشی",
+        if (importing) localText("دارم کپیش می‌کنم…", "Copying…") else localText("از فایل‌های گوشی", "Choose audio file"),
         onPickFile,
         Modifier.fillMaxWidth(),
         enabled = !importing,
@@ -109,7 +113,7 @@ private fun EditorSoundRow(
                 IconButton(onClick = onPlay) {
                     Icon(
                         if (playing) Icons.Default.Close else Icons.Default.PlayArrow,
-                        contentDescription = if (playing) "قطع کردن $title" else "شنیدن $title",
+                        contentDescription = if (playing) localText("قطع کردن $title", "Stop $title") else localText("شنیدن $title", "Preview $title"),
                     )
                 }
             }
@@ -128,7 +132,7 @@ internal suspend fun importSound(context: Context, uri: Uri): ImportedSound? = w
     try {
         copyLimited(context, uri, target)
         if (!hasAudio(target)) throw IOException("no audio track")
-        ImportedSound(target.name, displayName(context, uri) ?: "آهنگ خودت")
+        ImportedSound(target.name, displayName(context, uri) ?: localText("آهنگ خودت", "Custom sound"))
     } catch (e: Exception) {
         // Providers of other apps throw all kinds of exceptions.
         Log.w("EditorSound", "cannot import", e)

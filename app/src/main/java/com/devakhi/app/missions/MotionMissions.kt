@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -57,10 +59,10 @@ internal fun StepsMission(
     CountRing(steps.coerceAtMost(config.count), config.count, room)
     Hint(
         when {
-            cheating && scope.evil -> "تقلب نداریم! از اول راه برو"
-            cheating -> "تقلب نداریم! راه برو"
-            steps == 0 -> "گوشی رو دستت بگیر و راه بیفت"
-            else -> "خوبه، همین‌طوری برو"
+            cheating && scope.evil -> localText("تقلب نداریم! از اول راه برو", "Start walking again")
+            cheating -> localText("تقلب نداریم! راه برو", "Walk instead of shaking")
+            steps == 0 -> localText("گوشی رو دستت بگیر و راه بیفت", "Hold the phone and start walking")
+            else -> localText("خوبه، همین‌طوری برو", "Keep going")
         },
         warning = cheating,
     )
@@ -89,7 +91,7 @@ internal fun ShakeMission(
     }
 
     CountRing(shakes.coerceAtMost(config.count), config.count, room)
-    Hint(if (shakes == 0) "گوشی رو محکم بگیر و تکونش بده" else "محکم‌تر! خواب داره می‌پره")
+    Hint(if (shakes == 0) localText("گوشی رو محکم بگیر و تکونش بده", "Hold firmly and shake") else localText("محکم‌تر! خواب داره می‌پره", "Keep shaking"))
 }
 
 @Composable
@@ -115,7 +117,7 @@ internal fun SquatMission(
     }
 
     CountRing(squats.coerceAtMost(config.count), config.count, room)
-    Hint(if (squats == 0) "گوشی رو بچسبون به سینه‌ت، بشین و پاشو" else "عالیه، کامل بشین و کامل پاشو")
+    Hint(if (squats == 0) localText("گوشی رو بچسبون به سینه‌ت، بشین و پاشو", "Hold the phone against your chest and squat") else localText("عالیه، کامل بشین و کامل پاشو", "Complete a full squat"))
 }
 
 /** When the accelerometer last spoke. Not Compose state: it changes a hundred times a second. */

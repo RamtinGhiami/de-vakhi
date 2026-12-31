@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
@@ -82,7 +84,7 @@ internal fun PhotoMission(config: MissionConfig, scope: MissionScope, room: Dp, 
         reference?.let {
             Image(
                 it.bitmap.asImageBitmap(),
-                contentDescription = "عکسی که ثبت کردی",
+                contentDescription = localText("عکسی که ثبت کردی", "Reference photo"),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -97,16 +99,16 @@ internal fun PhotoMission(config: MissionConfig, scope: MissionScope, room: Dp, 
     }
     Hint(
         when {
-            busy -> "دارم نگاه می‌کنم…"
+            busy -> localText("دارم نگاه می‌کنم…", "Checking…")
             tries >= TRIES_BEFORE_HELP ->
-                "دقیقاً همون‌جا وایسا، گوشی رو مثل عکس کوچیک نگه دار، چراغ رو روشن کن و دوباره بگیر"
-            tries > 0 -> "این اون‌جا نیست، دوباره امتحان کن"
-            else -> "از همون جایی که ثبت کردی عکس بگیر"
+                localText("دقیقاً همون‌جا وایسا، گوشی رو مثل عکس کوچیک نگه دار، چراغ رو روشن کن و دوباره بگیر", "Match the position, angle and lighting")
+            tries > 0 -> localText("این اون‌جا نیست، دوباره امتحان کن", "Try the same location again")
+            else -> localText("از همون جایی که ثبت کردی عکس بگیر", "Match the reference photo")
         },
         warning = tries > 0 && !busy,
     )
     PrimaryButton(
-        "عکس بگیر",
+        localText("عکس بگیر", "Take photo"),
         onClick = {
             // Endless tapping must not keep the alarm quiet.
             if (tries < TRIES_BEFORE_HELP) scope.onActivity()
@@ -145,8 +147,8 @@ fun PhotoCapture(onSaved: (fileName: String) -> Unit, onFailure: () -> Unit, mod
                         busy = false
                         when {
                             name != null -> saved(name)
-                            !detailed -> problem = "خیلی ساده یا تاریکه؛ یه جای پرجزئیات‌تر رو بگیر"
-                            else -> problem = "ذخیره نشد، دوباره بگیر"
+                            !detailed -> problem = localText("خیلی ساده یا تاریکه؛ یه جای پرجزئیات‌تر رو بگیر", "Choose a brighter, more detailed scene")
+                            else -> problem = localText("ذخیره نشد، دوباره بگیر", "Could not save. Try again.")
                         }
                         Unit
                     }
@@ -159,9 +161,9 @@ fun PhotoCapture(onSaved: (fileName: String) -> Unit, onFailure: () -> Unit, mod
             onFailure = onFailure,
             modifier = Modifier.weight(1f, fill = false).aspectRatio(3f / 4f).clip(MaterialTheme.shapes.large),
         )
-        Hint(problem.ifEmpty { "از جایی عکس بگیر که برای رسیدن بهش باید پاشی" }, warning = problem.isNotEmpty())
+        Hint(problem.ifEmpty { localText("از جایی عکس بگیر که برای رسیدن بهش باید پاشی", "Choose somewhere away from bed") }, warning = problem.isNotEmpty())
         PrimaryButton(
-            "ثبت عکس",
+            localText("ثبت عکس", "Save photo"),
             onClick = {
                 problem = ""
                 busy = true

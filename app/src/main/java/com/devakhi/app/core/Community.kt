@@ -61,6 +61,7 @@ class Community(private val base: String) {
 
     private fun call(method: String, path: String, token: String? = null, body: String? = null): String? = runCatching {
         val connection = URL(base.trimEnd('/') + path).openConnection() as HttpURLConnection
+        connection.instanceFollowRedirects = false
         connection.connectTimeout = 8_000
         connection.readTimeout = 8_000
         connection.requestMethod = method
@@ -72,7 +73,7 @@ class Community(private val base: String) {
                 connection.outputStream.use { it.write(body.toByteArray()) }
             }
             if (connection.responseCode !in 200..299) null
-            else connection.inputStream.bufferedReader().use { it.readText() }
+            else connection.readSmallResponse()
         } finally {
             connection.disconnect()
         }
@@ -88,3 +89,15 @@ class Community(private val base: String) {
         }
     }
 }
+
+internal fun HttpURLConnection.readSmallResponse(): String = inputStream.bufferedReader().use { reader ->
+        val buffer = CharArray(4096)
+        val result = StringBuilder()
+        while (true) {
+            val count = reader.read(buffer)
+            if (count < 0) break
+            require(result.length + count <= 65536)
+            result.append(buffer, 0, count)
+        }
+        result.toString()
+    }

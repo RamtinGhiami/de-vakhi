@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
@@ -69,11 +71,11 @@ object Health {
         }
         return HealthItem(
             id = "notifications",
-            title = "اعلان‌ها",
+            title = localText("اعلان‌ها", "Notifications"),
             why = if (enabled && !loud) {
-                "اعلان «زنگ» کم‌اهمیت شده. اهمیتش رو بالا ببر تا صفحهٔ زنگ باز بشه."
+                localText("اعلان «زنگ» کم‌اهمیت شده. اهمیتش رو بالا ببر تا صفحهٔ زنگ باز بشه.", "Raise alarm notification importance to show the alarm screen.")
             } else {
-                "صفحهٔ زنگ از راه اعلان باز می‌شه. بدونش ممکنه فقط صدا بشنوی."
+                localText("صفحهٔ زنگ از راه اعلان باز می‌شه. بدونش ممکنه فقط صدا بشنوی.", "Allow notifications to show the alarm screen.")
             },
             fixed = granted && enabled && loud,
             critical = true,
@@ -95,8 +97,8 @@ object Health {
         }.getOrNull()?.takeIf { Build.VERSION.SDK_INT >= 28 }
         return HealthItem(
             id = "dnd",
-            title = "مزاحم نشوید",
-            why = "الان «مزاحم نشوید» صدای زنگ رو قطع می‌کنه. خاموشش کن یا توش به زنگ‌ها اجازه بده.",
+            title = localText("مزاحم نشوید", "Do Not Disturb"),
+            why = localText("الان «مزاحم نشوید» صدای زنگ رو قطع می‌کنه. خاموشش کن یا توش به زنگ‌ها اجازه بده.", "Allow alarms through Do Not Disturb."),
             fixed = !mutesAlarms(manager.currentInterruptionFilter, categories),
             critical = true,
             action = Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS),
@@ -115,8 +117,8 @@ object Health {
         if (Build.VERSION.SDK_INT < 34) return null
         return HealthItem(
             id = "fullscreen",
-            title = "نمایش تمام‌صفحه",
-            why = "تا زنگ روی صفحهٔ قفل باز بشه، نه فقط یه اعلان کوچیک.",
+            title = localText("نمایش تمام‌صفحه", "Full screen"),
+            why = localText("تا زنگ روی صفحهٔ قفل باز بشه، نه فقط یه اعلان کوچیک.", "Show alarms over the lock screen."),
             fixed = context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent(),
             critical = true,
             action = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri(context)),
@@ -128,8 +130,8 @@ object Health {
         if (Build.VERSION.SDK_INT < 31 || Build.VERSION.SDK_INT > 32) return null
         return HealthItem(
             id = "exact",
-            title = "زنگ سر وقت",
-            why = "بدون این اجازه، اندروید زنگ رو دیرتر می‌زنه.",
+            title = localText("زنگ سر وقت", "Exact alarms"),
+            why = localText("بدون این اجازه، اندروید زنگ رو دیرتر می‌زنه.", "Without this permission alarms may be late."),
             fixed = AlarmScheduler.canSchedule(context),
             critical = true,
             action = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri(context)),
@@ -139,8 +141,8 @@ object Health {
     @SuppressLint("BatteryLife")
     private fun battery(context: Context) = HealthItem(
         id = "battery",
-        title = "معاف از صرفه‌جویی باتری",
-        why = "تا گوشی نصف شب برنامه رو برای صرفه‌جویی نبنده.",
+        title = localText("معاف از صرفه‌جویی باتری", "Battery optimization"),
+        why = localText("تا گوشی نصف شب برنامه رو برای صرفه‌جویی نبنده.", "Keep the app running overnight."),
         fixed = context.getSystemService(PowerManager::class.java)
             .isIgnoringBatteryOptimizations(context.packageName),
         // Plain Android lets alarms through anyway; these makers' battery savers are known to close apps.
@@ -150,8 +152,8 @@ object Health {
 
     private fun overlay(context: Context) = HealthItem(
         id = "overlay",
-        title = "نمایش روی برنامه‌های دیگه",
-        why = "تا وقتی گوشی دستته هم صفحهٔ زنگ باز بشه و اگه ازش بیرون رفتی، برگرده.",
+        title = localText("نمایش روی برنامه‌های دیگه", "Display over other apps"),
+        why = localText("تا وقتی گوشی دستته هم صفحهٔ زنگ باز بشه و اگه ازش بیرون رفتی، برگرده.", "Bring the alarm to the front even while using another app."),
         fixed = Settings.canDrawOverlays(context),
         critical = false,
         action = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri(context)),
@@ -177,15 +179,15 @@ object Health {
     fun guides(context: Context): List<HealthGuide> = when (maker()) {
         Maker.XIAOMI -> listOf(
             HealthGuide(
-                "اجرای خودکار (Autostart)",
-                "«د وخی!» رو توی فهرست پیدا کن و روشنش کن.",
+                localText("اجرای خودکار (Autostart)", "Autostart"),
+                localText("«د وخی!» رو توی فهرست پیدا کن و روشنش کن.", "Enable De Vakhi in the list."),
                 listOf(
                     screen("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
                 ),
             ),
             HealthGuide(
-                "نمایش روی صفحهٔ قفل",
-                "این دو تا رو روشن کن: «نمایش روی صفحهٔ قفل» و «باز کردن پنجرهٔ جدید هنگام اجرا در پس‌زمینه».",
+                localText("نمایش روی صفحهٔ قفل", "Lock screen"),
+                localText("این دو تا رو روشن کن: «نمایش روی صفحهٔ قفل» و «باز کردن پنجرهٔ جدید هنگام اجرا در پس‌زمینه».", "Allow lock-screen display and opening windows in the background."),
                 listOf(
                     screen("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
                         .putExtra("extra_pkgname", context.packageName),
@@ -194,8 +196,8 @@ object Health {
         )
         Maker.HUAWEI -> listOf(
             HealthGuide(
-                "راه‌اندازی برنامه (App launch)",
-                "«د وخی!» رو از حالت خودکار دربیار و هر سه گزینهٔ دستی رو روشن کن.",
+                localText("راه‌اندازی برنامه (App launch)", "App launch"),
+                localText("«د وخی!» رو از حالت خودکار دربیار و هر سه گزینهٔ دستی رو روشن کن.", "Disable automatic management and enable all three manual options."),
                 listOf(
                     screen("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
                     screen("com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
@@ -205,8 +207,8 @@ object Health {
         )
         Maker.SAMSUNG -> listOf(
             HealthGuide(
-                "برنامه‌های در حال خواب",
-                "توی بخش باتری، «محدودیت‌های استفاده در پس‌زمینه» رو باز کن و «د وخی!» رو به «برنامه‌هایی که هرگز نمی‌خوابند» اضافه کن.",
+                localText("برنامه‌های در حال خواب", "Sleeping apps"),
+                localText("توی بخش باتری، «محدودیت‌های استفاده در پس‌زمینه» رو باز کن و «د وخی!» رو به «برنامه‌هایی که هرگز نمی‌خوابند» اضافه کن.", "In Battery settings add De Vakhi to Never sleeping apps."),
                 listOf(
                     screen("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
                     screen("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"),
@@ -215,8 +217,8 @@ object Health {
         )
         Maker.OPPO -> listOf(
             HealthGuide(
-                "اجرای خودکار (Auto launch)",
-                "اجرای خودکار و فعالیت در پس‌زمینه رو برای «د وخی!» روشن کن.",
+                localText("اجرای خودکار (Auto launch)", "Auto launch"),
+                localText("اجرای خودکار و فعالیت در پس‌زمینه رو برای «د وخی!» روشن کن.", "Enable auto launch and background activity for De Vakhi."),
                 listOf(
                     screen("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
                     screen("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
@@ -227,8 +229,8 @@ object Health {
         )
         Maker.VIVO -> listOf(
             HealthGuide(
-                "اجرا در پس‌زمینه (Autostart)",
-                "«د وخی!» رو توی فهرست پیدا کن و روشنش کن.",
+                localText("اجرا در پس‌زمینه (Autostart)", "Background autostart"),
+                localText("«د وخی!» رو توی فهرست پیدا کن و روشنش کن.", "Enable De Vakhi in the list."),
                 listOf(
                     screen("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
                     screen("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"),

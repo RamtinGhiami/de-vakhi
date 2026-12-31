@@ -24,11 +24,17 @@ private class Drop(val x: Float, val y: Float, val size: Float, val speed: Float
 
 /** The moving weather over the sky gradient. Every frame is a pure function of the time. */
 @Composable
-fun WeatherSky(sky: Sky, day: Boolean, starColor: Color, fade: Float, modifier: Modifier = Modifier) {
+fun WeatherSky(sky: Sky, day: Boolean, starColor: Color, fade: Float, modifier: Modifier = Modifier, animated: Boolean = true) {
     var seconds by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(animated, sky) {
+        seconds = 0f
+        if (!animated) return@LaunchedEffect
         val start = withFrameMillis { it }
-        while (true) withFrameMillis { seconds = (it - start) / 1000f }
+        val interval = if (sky == Sky.CLEAR || sky == Sky.FOG) 66L else 33L
+        while (true) {
+            kotlinx.coroutines.delay(interval)
+            seconds = (withFrameMillis { it } - start) / 1000f
+        }
     }
     val drops = remember {
         val random = Random(7)
@@ -41,7 +47,7 @@ fun WeatherSky(sky: Sky, day: Boolean, starColor: Color, fade: Float, modifier: 
         when (sky) {
             Sky.CLEAR -> if (day) sun(t) else stars(drops, t, starColor, fade)
             Sky.CLOUDY -> {
-                if (day) sun(t) else stars(drops.take(30), t, starColor, fade)
+                if (day) sun(t) else stars(drops, t, starColor, fade, 30)
                 clouds(t, day, 0.20f)
             }
             Sky.FOG -> fog(t, day)
@@ -58,14 +64,15 @@ fun WeatherSky(sky: Sky, day: Boolean, starColor: Color, fade: Float, modifier: 
                 rain(drops, t, day)
                 // Two quick flashes every seven seconds.
                 val beat = t % 7f
-                if (beat < 0.08f || beat in 0.18f..0.24f) drawRect(Color.White.copy(alpha = 0.22f))
+                if (animated && (beat < 0.08f || beat in 0.18f..0.24f)) drawRect(Color.White.copy(alpha = 0.22f))
             }
         }
     }
 }
 
-private fun DrawScope.stars(drops: List<Drop>, t: Float, color: Color, fade: Float) {
-    drops.take(60).forEach {
+private fun DrawScope.stars(drops: List<Drop>, t: Float, color: Color, fade: Float, count: Int = 60) {
+    repeat(count) { index ->
+        val it = drops[index]
         val twinkle = 0.55f + 0.45f * sin(t * it.speed * 2f + it.phase)
         drawCircle(
             color,

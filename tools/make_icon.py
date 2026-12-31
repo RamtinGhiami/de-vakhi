@@ -1,4 +1,4 @@
-"""Builds the launcher art from the logo: python tools/make_icon.py <logo.png>"""
+"""Archives legacy launcher art from the logo: python tools/make_icon.py <logo.png>"""
 import sys
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -16,7 +16,7 @@ inside = art.crop((w // 10, h // 10, w * 9 // 10, h * 9 // 10))
 canvas = inside.resize((SIZE, SIZE), Image.LANCZOS).filter(ImageFilter.GaussianBlur(18))
 offset = (SIZE - INNER) // 2
 canvas.paste(art.resize((INNER, INNER), Image.LANCZOS), (offset, offset), mask.resize((INNER, INNER), Image.LANCZOS))
-canvas.save("app/src/main/res/drawable-nodpi/ic_launcher_art.png", optimize=True)
+canvas.save("docs/legacy-launcher.png", optimize=True)
 
 logo = art.convert("RGBA")
 logo.putalpha(mask)

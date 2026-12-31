@@ -62,11 +62,12 @@ object Weather {
 
     private fun get(address: String): String? = runCatching {
         val connection = URL(address).openConnection() as HttpURLConnection
+        connection.instanceFollowRedirects = false
         connection.connectTimeout = 8_000
         connection.readTimeout = 8_000
         try {
             if (connection.responseCode != 200) null
-            else connection.inputStream.bufferedReader().use { it.readText() }
+            else connection.readSmallResponse()
         } finally {
             connection.disconnect()
         }

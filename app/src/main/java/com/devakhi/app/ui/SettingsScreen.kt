@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -64,7 +66,7 @@ private val SLEEP_HOURS = listOf(6, 7, 8, 9, 10)
 private val UPCOMING = listOf(0, 30, 60, 120)
 
 /** Days after today without any alarm. */
-private val PAUSES = listOf(1 to "تا آخر فردا", 3 to "۳ روز", 7 to "یه هفته", 14 to "دو هفته", 30 to "یه ماه")
+private val PAUSES get() = listOf(1 to localText("تا آخر فردا", "Through tomorrow"), 3 to localText("۳ روز", "3 days"), 7 to localText("یک هفته", "1 week"), 14 to localText("دو هفته", "2 weeks"), 30 to localText("یک ماه", "1 month"))
 
 @Composable
 fun SettingsScreen(onOpenHealth: () -> Unit) {
@@ -83,71 +85,91 @@ fun SettingsScreen(onOpenHealth: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("تنظیمات", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+            Text(localText("تنظیمات", "Settings"), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+            ChoiceChips(listOf(false to "فارسی", true to "English"), settings.english, { value -> change { it.copy(english = value) } })
             HealthLink(onOpenHealth)
             PauseSection(settings.pauseUntil)
 
-            SectionCard("زنگ") {
-                Text("قطع خودکار", style = MaterialTheme.typography.titleMedium)
+            SectionCard(localText("زنگ", "Alarm")) {
+                Text(localText("قطع خودکار", "Auto stop"), style = MaterialTheme.typography.titleMedium)
                 SupportNote(
-                    "«هیچ‌وقت» یعنی تا مأموریت‌ها رو انجام ندی زنگ می‌خوره (حداکثر ۱۲ ساعت). " +
-                        "اگه زمان بذاری، بعدش قطع می‌شه و توی سابقه «از دست رفت» ثبت می‌شه.",
+                    localText("با انتخاب «هیچ‌وقت»، زنگ تا پایان مأموریت‌ها ادامه دارد (حداکثر ۱۲ ساعت). ", "Never keeps ringing until missions are complete (up to 12 hours). ") +
+                        localText("قطع خودکار با وضعیت «از دست رفت» ثبت می‌شود.", "Auto stops count as missed."),
                 )
                 ChoiceChips(
-                    AUTO_STOP.map { it to if (it == 0) "هیچ‌وقت" else Fa.duration(it * SessionLogic.MINUTE) },
+                    AUTO_STOP.map { it to if (it == 0) localText("هیچ‌وقت", "Never") else Fa.duration(it * SessionLogic.MINUTE) },
                     settings.autoStopMinutes,
                     { minutes -> change { it.copy(autoStopMinutes = minutes) } },
                 )
                 SwitchRow(
-                    title = "خروج اضطراری",
-                    summary = "راهی برای قطع زنگ بدون مأموریت. «خروج اضطراری» ثبت می‌شه و روزهای پشت سر همت رو " +
-                        "صفر می‌کنه. حواست باشه: خودِ خواب‌آلودت هم می‌تونه ازش استفاده کنه.",
+                    title = localText("خروج اضطراری", "Emergency exit"),
+                    summary = localText("خروج بدون انجام مأموریت در سابقه ثبت می‌شود و ", "Leaving without completing a mission is recorded ") +
+                        localText("روند بیداری‌های متوالی را قطع می‌کند.", "and ends your streak."),
                     checked = settings.emergencyExit,
                     onCheckedChange = { on -> change { it.copy(emergencyExit = on) } },
                 )
                 SwitchRow(
-                    title = "روشن شدن آروم صفحه",
-                    summary = "موقع زنگ، نور صفحه کم‌کم زیاد می‌شه.",
+                    title = localText("افزایش تدریجی روشنایی", "Gradual brightness"),
+                    summary = localText("هنگام زنگ، نور صفحه به‌تدریج افزایش می‌یابد.", "Increase brightness while ringing."),
                     checked = settings.brighten,
                     onCheckedChange = { on -> change { it.copy(brighten = on) } },
                 )
                 SwitchRow(
-                    title = "جملهٔ صبحگاهی",
-                    summary = "بعد از بیدار شدن، یه جمله برای شروع روز.",
+                    title = localText("جملهٔ صبحگاهی", "Morning quote"),
+                    summary = localText("نمایش یک جمله پس از بیداری", "Show a quote after waking up"),
                     checked = settings.quotes,
                     onCheckedChange = { on -> change { it.copy(quotes = on) } },
                 )
             }
 
-            SectionCard("یادآورها") {
+            SectionCard(localText("یادآورها", "Reminders")) {
                 SwitchRow(
-                    title = "یادآور وقت خواب",
-                    summary = "${Fa.num(settings.sleepHours)} ساعت خواب و ${Fa.num(Notices.FALL_ASLEEP_MINUTES)} " +
-                        "دقیقه برای خواب رفتن، قبل از زنگ بعدی.",
+                    title = localText("یادآور وقت خواب", "Bedtime reminder"),
+                    summary = localText("${Fa.num(settings.sleepHours)} ساعت خواب و ${Fa.num(Notices.FALL_ASLEEP_MINUTES)} ", "${Fa.num(settings.sleepHours)} hours of sleep plus ${Fa.num(Notices.FALL_ASLEEP_MINUTES)} ") +
+                        localText("دقیقه برای خواب رفتن، قبل از زنگ بعدی.", "minutes to fall asleep before your next alarm."),
                     checked = settings.bedtimeReminder,
                     onCheckedChange = { on -> change { it.copy(bedtimeReminder = on) } },
                 )
                 if (settings.bedtimeReminder) {
-                    Text("چند ساعت می‌خوای بخوابی؟", style = MaterialTheme.typography.titleMedium)
+                    Text(localText("مدت خواب", "Sleep duration"), style = MaterialTheme.typography.titleMedium)
                     ChoiceChips(
-                        SLEEP_HOURS.map { it to "${Fa.num(it)} ساعت" },
+                        SLEEP_HOURS.map { it to localText("${Fa.num(it)} ساعت", "${Fa.num(it)} h") },
                         settings.sleepHours,
                         { hours -> change { it.copy(sleepHours = hours) } },
                     )
                 }
-                Text("خبر دادن قبل از زنگ", style = MaterialTheme.typography.titleMedium)
+                Text(localText("اعلان پیش از زنگ", "Upcoming alarm reminder"), style = MaterialTheme.typography.titleMedium)
                 ChoiceChips(
-                    UPCOMING.map { it to if (it == 0) "خاموش" else Fa.duration(it * SessionLogic.MINUTE) },
+                    UPCOMING.map { it to if (it == 0) localText("خاموش", "Off") else Fa.duration(it * SessionLogic.MINUTE) },
                     settings.upcomingMinutes,
                     { minutes -> change { it.copy(upcomingMinutes = minutes) } },
                 )
             }
 
-            SectionCard("ظاهر برنامه") {
+            SectionCard(localText("ظاهر برنامه", "Appearance")) {
                 ChoiceChips(
                     ThemeMode.entries.map { it to themeName(it) },
                     settings.theme,
                     { theme -> change { it.copy(theme = theme) } },
+                )
+                if (settings.theme == ThemeMode.SCHEDULE) {
+                    com.devakhi.app.ui.design.SunSlider(localText("آغاز روز", "Day starts"), Fa.time(settings.lightHour, 0), settings.lightHour, 0..23) { h ->
+                        if (h != settings.darkHour) change { it.copy(lightHour = h) }
+                    }
+                    com.devakhi.app.ui.design.SunSlider(localText("آغاز شب", "Night starts"), Fa.time(settings.darkHour, 0), settings.darkHour, 0..23) { h ->
+                        if (h != settings.lightHour) change { it.copy(darkHour = h) }
+                    }
+                }
+                SwitchRow(
+                    title = localText("هدف روزانه و جشن رکورد", "Daily goal and record celebration"),
+                    checked = settings.motivation,
+                    onCheckedChange = { on -> change { it.copy(motivation = on) } },
+                )
+                SwitchRow(
+                    title = localText("حرکت پس‌زمینه", "Animated sky"),
+                    summary = localText("هنگام استفاده از هواشناسی، حرکت ابرها و بارش را نمایش می‌دهد.", "Show moving clouds and precipitation when weather is on."),
+                    checked = settings.animatedSky,
+                    onCheckedChange = { on -> change { it.copy(animatedSky = on) } },
                 )
             }
 
@@ -155,10 +177,16 @@ fun SettingsScreen(onOpenHealth: () -> Unit) {
 
             BackupSection()
 
-            SectionCard("د وخی!") {
-                SupportNote("«د وخی!» به اصفهانی یعنی پاشو دیگه!")
-                SupportNote("زنگ‌ها و سابقه‌ات فقط روی همین گوشی می‌مونه. اینترنت فقط برای «آسمون زنده» و رتبه‌بندی هفتگی استفاده می‌شه؛ تا وقتی خودت روشنشون نکنی هیچ‌چی فرستاده نمی‌شه.")
-                SupportNote("نسخهٔ ${Fa.digits(BuildConfig.VERSION_NAME)}")
+            SectionCard(localText("راهنما", "Guide")) {
+                SupportNote(localText("برای ساخت زنگ، در صفحهٔ زنگ‌ها روی + بزنید و ساعت را انتخاب کنید.", "Tap + on the alarms screen and choose a time."))
+                SupportNote(localText("در بخش مأموریت‌ها، حرکت یا معما را انتخاب و قبل از ذخیره آزمایش کنید.", "Select a movement or puzzle in Missions and try it before saving."))
+                SupportNote(localText("برای دعوت دوستان، در آمار و چالش، هدف هفته را انتخاب کنید.", "Choose a goal in Progress to invite friends."))
+                SecondaryButton(localText("نمایش دوبارهٔ آموزش", "Replay introduction"), { change { it.copy(onboarded = false) } }, Modifier.fillMaxWidth())
+            }
+            SectionCard(localText("د وخی!", "De Vakhi!")) {
+                SupportNote(localText("«د وخی!» به اصفهانی یعنی پاشو دیگه!", "De Vakhi means Get up! in the Isfahan dialect."))
+                SupportNote(localText("داده‌ها روی دستگاه ذخیره می‌شوند. هواشناسی و رتبه‌بندی اختیاری‌اند. در بخش آمار می‌توانید کارت پیشرفت خود را به اشتراک بگذارید.", "Data stays on your device. Weather and leaderboard are optional. Share a progress card from Progress."))
+                SupportNote(localText("نسخهٔ ${Fa.digits(BuildConfig.VERSION_NAME)}", "Version ${Fa.digits(BuildConfig.VERSION_NAME)}"))
             }
         }
         // The tabs' Scaffold has no snackbar host of its own.
@@ -167,9 +195,10 @@ fun SettingsScreen(onOpenHealth: () -> Unit) {
 }
 
 private fun themeName(theme: ThemeMode): String = when (theme) {
-    ThemeMode.DARK -> "شب"
-    ThemeMode.LIGHT -> "روز"
-    ThemeMode.SYSTEM -> "هرچی گوشی بگه"
+    ThemeMode.DARK -> localText("شب", "Night")
+    ThemeMode.LIGHT -> localText("روز", "Day")
+    ThemeMode.SYSTEM -> localText("مطابق دستگاه", "System")
+    ThemeMode.SCHEDULE -> localText("زمان‌بندی", "Schedule")
 }
 
 @Composable
@@ -177,11 +206,11 @@ private fun HealthLink(onClick: () -> Unit) {
     val problems = rememberOnResume { Health.problems(it).size }.value
     GlassCard(highlight = problems > 0, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
         SettingRow(
-            title = "سلامت زنگ",
+            title = localText("سلامت زنگ", "Alarm health"),
             summary = if (problems == 0) {
-                "همه‌چیز روبه‌راهه"
+                localText("تنظیمات دستگاه مناسب است", "Your device is ready")
             } else {
-                "${Fa.num(problems)} مورد مونده که ممکنه نذاره زنگ بخوره"
+                localText("${Fa.num(problems)} مورد نیاز به بررسی دارد", "Review ${Fa.num(problems)} settings")
             },
             icon = rememberVectorPainter(if (problems == 0) Icons.Filled.CheckCircle else Icons.Filled.Warning),
             onClick = onClick,
@@ -195,15 +224,15 @@ private fun PauseSection(pauseUntil: Long) {
     val now = rememberNow(pauseUntil)
     var asked by remember { mutableStateOf<Int?>(null) }
     val paused = pauseUntil > now
-    SectionCard("توقف موقت") {
+    SectionCard(localText("توقف موقت", "Pause alarms")) {
         if (paused) {
             Text(
-                "زنگ‌ها تا ${Fa.date(pauseUntil)}، ساعت ${clock(pauseUntil)} خاموشن",
+                localText("زنگ‌ها تا ${Fa.date(pauseUntil)}، ساعت ${clock(pauseUntil)} خاموشن", "Paused until ${Fa.date(pauseUntil)} at ${clock(pauseUntil)}"),
                 style = MaterialTheme.typography.titleMedium,
             )
-            SecondaryButton("تموم شد، دوباره زنگ بزن", { Engine.pause(context, 0) }, Modifier.fillMaxWidth())
+            SecondaryButton(localText("پایان توقف", "Resume"), { Engine.pause(context, 0) }, Modifier.fillMaxWidth())
         } else {
-            SupportNote("مسافرت یا تعطیلی؟ همهٔ زنگ‌ها رو یه‌جا ساکت کن؛ خودشون برمی‌گردن.")
+            SupportNote(localText("پس از پایان این مدت، زنگ‌ها خودکار فعال می‌شوند.", "Alarms resume automatically after the pause."))
         }
         ChoiceChips(PAUSES, -1, { asked = it })
     }
@@ -212,10 +241,10 @@ private fun PauseSection(pauseUntil: Long) {
         val until = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
             .plusDays(days + 1L).atStartOfDay(zone).toInstant().toEpochMilli()
         ConfirmDialog(
-            title = "زنگ‌ها ساکت بشن؟",
-            text = "تا شروع ${Fa.date(until)} هیچ زنگی نمی‌خوره.",
-            confirm = "ساکت کن",
-            dismiss = "نه",
+            title = localText("زنگ‌ها متوقف شوند؟", "Pause alarms?"),
+            text = localText("تا شروع ${Fa.date(until)} زنگی پخش نمی‌شود.", "No alarms until ${Fa.date(until)}."),
+            confirm = localText("توقف", "Pause"),
+            dismiss = localText("نه", "No"),
             onConfirm = {
                 asked = null
                 Engine.pause(context, until)
@@ -236,7 +265,7 @@ private fun BackupSection() {
         if (uri != null) {
             scope.launch {
                 val ok = withContext(Dispatchers.IO) { write(context, uri, Backup.export(Store.state.value)) }
-                messages?.show(if (ok) "پشتیبان ذخیره شد" else "نشد که ذخیره‌اش کنم")
+                messages?.show(if (ok) localText("پشتیبان ذخیره شد", "Backup saved") else localText("ذخیره‌سازی ناموفق بود", "Save failed"))
             }
         }
     }
@@ -246,20 +275,20 @@ private fun BackupSection() {
                 val text = withContext(Dispatchers.IO) { read(context, uri) }
                 val state = Store.state.value
                 when {
-                    state.session != null -> messages?.show("وسط زنگ نمی‌شه برگردوند")
-                    text == null || Backup.restore(text, state) == null -> messages?.show("این فایل پشتیبانِ «د وخی» نیست")
+                    state.session != null -> messages?.show(localText("هنگام زنگ امکان بازیابی وجود ندارد", "Cannot restore while ringing"))
+                    text == null || withContext(Dispatchers.Default) { Backup.restore(text, state) == null } -> messages?.show(localText("فایل پشتیبان نامعتبر یا بزرگ‌تر از ۸ مگابایت است", "Invalid backup or file larger than 8 MB"))
                     else -> chosen = text
                 }
             }
         }
     }
 
-    SectionCard("پشتیبان") {
-        SupportNote("زنگ‌ها، تنظیمات و سابقه توی یه فایل. صداهای خودت و عکس‌های مأموریت توش نیست.")
-        SecondaryButton("ذخیره توی فایل", { save.launch("de-vakhi-backup.json") }, Modifier.fillMaxWidth())
+    SectionCard(localText("پشتیبان", "Backup")) {
+        SupportNote(localText("فایل شامل زنگ‌ها، تنظیمات و سابقه است. صداهای شخصی و عکس‌های مأموریت ذخیره نمی‌شوند.", "Includes alarms, settings and history. Personal audio and mission photos are excluded."))
+        SecondaryButton(localText("ذخیره در فایل", "Save to file"), { save.launch("de-vakhi-backup.json") }, Modifier.fillMaxWidth())
         // Many file providers report JSON as text or as unknown bytes.
         SecondaryButton(
-            "برگردوندن از فایل",
+            localText("بازیابی از فایل", "Restore from file"),
             { open.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
             Modifier.fillMaxWidth(),
         )
@@ -267,13 +296,13 @@ private fun BackupSection() {
 
     chosen?.let { text ->
         ConfirmDialog(
-            title = "برگردونم؟",
-            text = "زنگ‌ها، تنظیمات و سابقهٔ الان پاک می‌شن و محتوای فایل جاشون رو می‌گیره.",
-            confirm = "جایگزین کن",
-            dismiss = "نه",
+            title = localText("اطلاعات بازیابی شود؟", "Restore data?"),
+            text = localText("زنگ‌ها، تنظیمات و سابقهٔ فعلی با محتوای فایل جایگزین می‌شوند.", "This replaces your alarms, settings and history."),
+            confirm = localText("جایگزینی", "Replace"),
+            dismiss = localText("نه", "No"),
             onConfirm = {
                 chosen = null
-                messages?.show(if (Engine.restore(context, text)) "برگشت سر جاش" else "الان نمی‌شه برگردوند")
+                messages?.show(if (Engine.restore(context, text)) localText("بازیابی انجام شد", "Restored") else localText("بازیابی امکان‌پذیر نیست", "Restore failed"))
             },
             onDismiss = { chosen = null },
         )
@@ -286,5 +315,15 @@ private fun write(context: Context, uri: Uri, text: String): Boolean = runCatchi
 }.isSuccess
 
 private fun read(context: Context, uri: Uri): String? = runCatching {
-    checkNotNull(context.contentResolver.openInputStream(uri)).use { it.readBytes().decodeToString() }
+    checkNotNull(context.contentResolver.openInputStream(uri)).use { stream ->
+        val bytes = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val n = stream.read(buffer)
+            if (n < 0) break
+            require(bytes.size() + n <= 8 * 1024 * 1024)
+            bytes.write(buffer, 0, n)
+        }
+        bytes.toByteArray().decodeToString(throwOnInvalidSequence = true)
+    }
 }.getOrNull()

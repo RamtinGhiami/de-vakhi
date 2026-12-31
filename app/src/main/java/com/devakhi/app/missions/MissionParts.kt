@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +33,7 @@ internal fun RoundHeader(noun: String, solved: Int, total: Int) {
     if (total <= 1) return
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            "$noun ${Fa.num((solved + 1).coerceAtMost(total))} از ${Fa.num(total)}",
+            localText("$noun ${Fa.num((solved + 1).coerceAtMost(total))} از ${Fa.num(total)}", "$noun ${Fa.num((solved + 1).coerceAtMost(total))} of ${Fa.num(total)}"),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -74,7 +76,7 @@ internal fun CountRing(done: Int, total: Int, room: Dp) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(Fa.num(done), style = MaterialTheme.typography.displayMedium)
             Text(
-                "از ${Fa.num(total)}",
+                localText("از ${Fa.num(total)}", "of ${Fa.num(total)}"),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

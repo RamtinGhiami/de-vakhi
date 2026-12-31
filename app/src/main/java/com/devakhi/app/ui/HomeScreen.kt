@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -93,7 +95,7 @@ fun HomeScreen(
         if (!on) return
         // The engine switches a one-time alarm with a past date straight off again.
         val still = Store.state.value.alarms.firstOrNull { it.id == id }?.enabled == true
-        messages?.show(if (still) armedMessage(id) else "تاریخش گذشته؛ بازش کن و یه روز دیگه انتخاب کن")
+        messages?.show(if (still) armedMessage(id) else localText("تاریخش گذشته؛ بازش کن و یه روز دیگه انتخاب کن", "Choose a future date"))
     }
     BackHandler(enabled = selecting) { selection = intArrayOf() }
 
@@ -109,7 +111,7 @@ fun HomeScreen(
                     onClick = onAdd,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                ) { Icon(Icons.Default.Add, contentDescription = "زنگ جدید") }
+                ) { Icon(Icons.Default.Add, contentDescription = localText("زنگ جدید", "New alarm")) }
             }
         },
         bottomBar = {
@@ -139,9 +141,9 @@ fun HomeScreen(
                 item(key = "paused") {
                     val until = state.settings.pauseUntil
                     HomeNotice(
-                        title = "همهٔ زنگ‌ها متوقفن",
-                        text = "تا ${Fa.date(until)}، ساعت ${clock(until)} هیچ زنگی نمی‌خوره.",
-                        action = "ادامه",
+                        title = localText("توقف موقت زنگ‌ها", "Alarms paused"),
+                        text = localText("تا ${Fa.date(until)}، ساعت ${clock(until)} زنگی پخش نمی‌شود.", "Paused until ${Fa.date(until)} at ${clock(until)}"),
+                        action = localText("ادامه", "Resume"),
                         onAction = { Engine.pause(context, 0) },
                     )
                 }
@@ -149,9 +151,9 @@ fun HomeScreen(
             if (state.dataLost) {
                 item(key = "lost") {
                     HomeNotice(
-                        title = "زنگ‌های قبلیت خونده نشد",
-                        text = "از اول چیدمشون. قبل از خواب یه نگاه بنداز و دوباره تنظیمشون کن.",
-                        action = "فهمیدم",
+                        title = localText("بازیابی زنگ‌ها ناموفق بود", "Could not restore alarms"),
+                        text = localText("پیش از خواب، زنگ‌ها را دوباره تنظیم کنید.", "Set your alarms again before bed."),
+                        action = localText("متوجه شدم", "Got it"),
                         onAction = { Store.update { it.copy(dataLost = false) } },
                     )
                 }
@@ -164,8 +166,8 @@ fun HomeScreen(
             if (problems > 0) {
                 item(key = "health") {
                     HomeNotice(
-                        title = "ممکنه زنگ درست نخوره",
-                        text = "${Fa.num(problems)} تا تنظیم گوشی باید درست بشه. بزن تا با هم درستش کنیم.",
+                        title = localText("عملکرد زنگ نیاز به بررسی دارد", "Check alarm settings"),
+                        text = localText("${Fa.num(problems)} مورد در تنظیمات دستگاه نیاز به بررسی دارد.", "Device settings to review: ${Fa.num(problems)}"),
                         onClick = onOpenHealth,
                     )
                 }
@@ -174,9 +176,9 @@ fun HomeScreen(
                 // Nothing stays selected: these are actions drawn as the app's pills.
                 ChoiceChips<HomeSheet?>(
                     listOf(
-                        HomeSheet.SERIES to "چند زنگ پشت هم",
-                        HomeSheet.QUICK to "چرت سریع",
-                        HomeSheet.PAUSE to "توقف همه",
+                        HomeSheet.SERIES to localText("زنگ پیاپی", "Series"),
+                        HomeSheet.QUICK to localText("چرت", "Nap"),
+                        HomeSheet.PAUSE to localText("توقف", "Pause"),
                     ),
                     selected = null,
                     onSelect = { sheet = it },
@@ -185,9 +187,9 @@ fun HomeScreen(
             if (alarms.isEmpty()) {
                 item(key = "empty") {
                     EmptyState(
-                        "هنوز زنگی نداری",
-                        "اولیش رو بساز، صبح با من.",
-                        actionText = "زنگ جدید",
+                        localText("زنگی ثبت نشده است", "No alarms yet"),
+                        localText("برای شروع، زمان بیداری را انتخاب کنید.", "Choose a wake-up time to begin."),
+                        actionText = localText("زنگ جدید", "New alarm"),
                         onAction = onAdd,
                     )
                 }
@@ -205,7 +207,7 @@ fun HomeScreen(
                     onCopy = {
                         // Off, or the two would ring at the same moment.
                         Engine.save(context, alarm.copy(id = 0, enabled = false, skipUntil = 0, armedAt = 0))
-                        messages?.show("کپی شد؛ فعلاً خاموشه")
+                        messages?.show(localText("کپی شد؛ فعلاً خاموشه", "Copy created and switched off"))
                     },
                     onDelete = { deleting = intArrayOf(alarm.id) },
                 )
@@ -220,13 +222,13 @@ fun HomeScreen(
             onCreate = { series ->
                 series.forEach { Engine.save(context, it) }
                 sheet = null
-                messages?.show("${Fa.num(series.size)} تا زنگ ساخته شد")
+                messages?.show(localText("${Fa.num(series.size)} تا زنگ ساخته شد", "Alarms created: ${Fa.num(series.size)}"))
             },
             onDismiss = close,
         )
-        HomeSheet.QUICK -> SunSheet(close, "چرت سریع") {
+        HomeSheet.QUICK -> SunSheet(close, localText("چرت", "Nap")) {
             ChoiceChips<Int>(
-                listOf(10, 15, 20, 30, 45, 60, 90, 120).map { it to "${Fa.num(it)} دقیقه" },
+                listOf(10, 15, 20, 30, 45, 60, 90, 120).map { it to localText("${Fa.num(it)} دقیقه", "${Fa.num(it)} min") },
                 selected = 0,
                 onSelect = { minutes ->
                     sheet = null
@@ -238,13 +240,13 @@ fun HomeScreen(
             onPause = { until ->
                 sheet = null
                 Engine.pause(context, until)
-                messages?.show("همهٔ زنگ‌ها تا ${Fa.date(until)} متوقف شدن")
+                messages?.show(localText("همهٔ زنگ‌ها تا ${Fa.date(until)} متوقف شدن", "Paused until ${Fa.date(until)}"))
             },
             onDismiss = close,
         )
-        HomeSheet.SLEEP -> SunSheet(close, "چند ساعت می‌خوابی؟") {
+        HomeSheet.SLEEP -> SunSheet(close, localText("مدت خواب", "Sleep duration")) {
             val hours = state.settings.sleepHours
-            SunSlider("خواب شب", "${Fa.num(hours)} ساعت", hours, 4..12) { value ->
+            SunSlider(localText("خواب شب", "Nightly sleep"), localText("${Fa.num(hours)} ساعت", "${Fa.num(hours)} h"), hours, 4..12) { value ->
                 Engine.settings(context) { it.copy(sleepHours = value) }
             }
         }
@@ -253,10 +255,10 @@ fun HomeScreen(
 
     if (deleting.isNotEmpty()) {
         ConfirmDialog(
-            title = if (deleting.size == 1) "این زنگ حذف بشه؟" else "${Fa.num(deleting.size)} تا زنگ حذف بشن؟",
-            text = "دیگه برنمی‌گرده.",
-            confirm = "حذف کن",
-            dismiss = "نه، باشه",
+            title = if (deleting.size == 1) localText("این زنگ حذف شود؟", "Delete alarm?") else localText("${Fa.num(deleting.size)} تا زنگ حذف شوند؟", "Delete ${Fa.num(deleting.size)} alarms?"),
+            text = localText("این عملیات قابل بازگشت نیست.", "This cannot be undone."),
+            confirm = localText("حذف", "Delete"),
+            dismiss = localText("انصراف", "Cancel"),
             onConfirm = {
                 deleting.forEach { Engine.delete(context, it) }
                 deleting = intArrayOf()
@@ -278,16 +280,16 @@ private fun HomeHeader(state: AppState, now: Long, onSleep: () -> Unit) {
     ) {
         Column {
             Text(
-                if (next == null) "فعلاً زنگی روشن نیست" else remaining(next.armedAt - now),
+                if (next == null) localText("زنگ فعالی ندارید", "No active alarms") else remaining(next.armedAt - now),
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
                 if (next == null) {
-                    "راحت بخواب، یا یکی رو روشن کن."
+                    localText("با د وخی به زندگیت دیسیپلین بده", "Start your day with discipline")
                 } else {
-                    "زنگ بعدی ${dayWord(next.armedAt, now)}، ساعت ${clock(next.armedAt)}"
+                    localText("زنگ بعدی ${dayWord(next.armedAt, now)}، ساعت ${clock(next.armedAt)}", "Next alarm: ${dayWord(next.armedAt, now)} at ${clock(next.armedAt)}")
                 },
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -304,8 +306,8 @@ private fun sleepHint(ringAt: Long?, sleepHours: Int, now: Long): String? {
     val asleep = Notices.FALL_ASLEEP_MINUTES * MINUTE
     val bed = ringAt - sleepHours * 60 * MINUTE - asleep
     return when {
-        bed > now -> "برای ${Fa.num(sleepHours)} ساعت خواب، تا ساعت ${clock(bed)} برو تو تخت"
-        ringAt - now > asleep -> "الان بخوابی، ${Fa.duration(ringAt - now - asleep)} می‌خوابی"
+        bed > now -> localText("برای ${Fa.num(sleepHours)} ساعت خواب، تا ساعت ${clock(bed)} بخوابید", "For ${Fa.num(sleepHours)} hours of sleep, go to bed by ${clock(bed)}")
+        ringAt - now > asleep -> localText("خواب ممکن تا زنگ بعدی: ${Fa.duration(ringAt - now - asleep)}", "Time to sleep: ${Fa.duration(ringAt - now - asleep)}")
         else -> null
     }
 }
@@ -314,11 +316,11 @@ private fun sleepHint(ringAt: Long?, sleepHours: Int, now: Long): String? {
 private fun HomeSessionNotice(session: RingSession, onClick: () -> Unit) {
     val snoozed = session.phase == Phase.SNOOZED
     HomeNotice(
-        title = if (snoozed) "چرت تا ساعت ${clock(session.nextAt)}" else "آفرین! دوباره نخوابی‌ها",
+        title = if (snoozed) localText("چرت تا ساعت ${clock(session.nextAt)}", "Snoozed until ${clock(session.nextAt)}") else localText("تأیید بیداری", "Wake check"),
         text = if (snoozed) {
-            "بیدار شدی؟ بزن و مأموریت رو تموم کن."
+            localText("بیدار شدی؟ بزن و مأموریت رو تموم کن.", "Tap to complete your mission.")
         } else {
-            "ساعت ${clock(session.nextAt)} می‌پرسم بیداری یا نه."
+            localText("ساعت ${clock(session.nextAt)} می‌پرسم بیداری یا نه.", "Check at ${clock(session.nextAt)}")
         },
         onClick = onClick,
     )
@@ -348,31 +350,31 @@ private fun HomeNotice(
 private fun HomeSelectionBar(count: Int, onEnable: (Boolean) -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "لغو انتخاب") }
-            Text("${Fa.num(count)} تا انتخاب شده", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = onDelete) { Text("حذف", color = MaterialTheme.colorScheme.error) }
+            IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = localText("لغو انتخاب", "Clear selection")) }
+            Text(localText("${Fa.num(count)} تا انتخاب شده", "${Fa.num(count)} selected"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = onDelete) { Text(localText("حذف", "Delete"), color = MaterialTheme.colorScheme.error) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton("روشن", { onEnable(true) }, Modifier.weight(1f))
-            SecondaryButton("خاموش", { onEnable(false) }, Modifier.weight(1f))
+            SecondaryButton(localText("روشن", "On"), { onEnable(true) }, Modifier.weight(1f))
+            SecondaryButton(localText("خاموش", "Off"), { onEnable(false) }, Modifier.weight(1f))
         }
     }
 }
 
-/** «توقف همهٔ زنگ‌ها». A picked date is the first day on which alarms ring again. */
+/** «توقفٔ زنگ‌ها». A picked date is the first day on which alarms ring again. */
 @Composable
 private fun HomePauseSheet(onPause: (Long) -> Unit, onDismiss: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    SunSheet(onDismiss, "توقف همهٔ زنگ‌ها") {
+    SunSheet(onDismiss, localText("توقفٔ زنگ‌ها", "Pause alarms")) {
         ChoiceChips<Int>(
-            listOf(1 to "۱ روز", 3 to "۳ روز", 7 to "۱ هفته", -1 to "تا یه تاریخ"),
+            listOf(1 to localText("۱ روز", "1 day"), 3 to localText("۳ روز", "3 days"), 7 to localText("۱ هفته", "1 week"), -1 to localText("تا یه تاریخ", "Until a date")),
             selected = if (picking) -1 else 0,
             onSelect = { days ->
                 if (days < 0) picking = true else onPause(System.currentTimeMillis() + days * DAY)
             },
         )
         if (picking) {
-            EditorHint("روزی رو انتخاب کن که زنگ‌ها دوباره کار کنن.")
+            EditorHint(localText("روزی رو انتخاب کن که زنگ‌ها دوباره کار کنن.", "Choose when alarms should resume."))
             EditorDatePicker(
                 selected = null,
                 onPick = { date ->
@@ -386,7 +388,7 @@ private fun HomePauseSheet(onPause: (Long) -> Unit, onDismiss: () -> Unit) {
 
 /** Sets a one-time alarm [minutes] from now and returns what to tell the user. */
 private fun quickRing(context: Context, minutes: Int): String {
-    val label = "چرت ${Fa.num(minutes)} دقیقه‌ای"
+    val label = localText("چرت ${Fa.num(minutes)} دقیقه‌ای", "${Fa.num(minutes)} min nap")
     // Rounded up, so that nobody gets less sleep than they asked for.
     val at = Math.floorDiv(System.currentTimeMillis() + minutes * 60_000L + 59_999, 60_000L) * 60_000
     val time = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
@@ -405,5 +407,5 @@ private fun quickRing(context: Context, minutes: Int): String {
         }
         .forEach { Engine.delete(context, it.id) }
     Engine.save(context, alarm)
-    return "بخواب، ساعت ${clock(at)} بیدارت می‌کنم"
+    return localText("بخواب، ساعت ${clock(at)} بیدارت می‌کنم", "Wake-up time: ${clock(at)}")
 }

@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,18 +75,18 @@ internal fun MathMission(config: MissionConfig, scope: MissionScope, room: Dp) {
         negative = false
         if (answer == problem.answer) {
             solved++
-            if (solved >= config.count) scope.onDone() else next("آفرین! بعدی")
+            if (solved >= config.count) scope.onDone() else next(localText("آفرین! بعدی", "Correct! Next"))
             return
         }
         wrong++
         if (wrong >= TRIES) {
-            next("عیب نداره، یکی دیگه رو امتحان کن")
+            next(localText("عیب نداره، یکی دیگه رو امتحان کن", "Try a different problem"))
         } else {
-            hint = "نه، یه بار دیگه حساب کن"
+            hint = localText("نه، یه بار دیگه حساب کن", "Try again")
         }
     }
 
-    RoundHeader("مسئلهٔ", solved, config.count)
+    RoundHeader(localText("مسئلهٔ", "Problem"), solved, config.count)
     GlassCard {
         val prompt = problem.prompt
         if (prompt == null) {
@@ -119,7 +121,7 @@ internal fun MathMission(config: MissionConfig, scope: MissionScope, room: Dp) {
             Box(Modifier.heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
                 if (entry.isEmpty() && !negative) {
                     Text(
-                        "جواب؟",
+                        localText("جواب؟", "Answer"),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.outline,
                     )
@@ -142,7 +144,7 @@ internal fun MathMission(config: MissionConfig, scope: MissionScope, room: Dp) {
             },
             modifier = Modifier.size(56.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_mission_backspace), contentDescription = "پاک کن")
+            Icon(painterResource(R.drawable.ic_mission_backspace), contentDescription = localText("پاک کن", "Delete"))
         }
     }
     Keypad(
@@ -163,7 +165,7 @@ internal fun MathMission(config: MissionConfig, scope: MissionScope, room: Dp) {
     )
     // No onActivity: skipping around must not keep the alarm quiet.
     TextButton(onClick = { next("") }, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text("یه سؤال دیگه")
+        Text(localText("یه سؤال دیگه", "Another question"))
     }
 }
 
@@ -191,12 +193,12 @@ private fun Keypad(
                     Text(
                         "±",
                         style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.semantics { contentDescription = "منفی یا مثبت" },
+                        modifier = Modifier.semantics { contentDescription = localText("منفی یا مثبت", "Change sign") },
                     )
                 }
                 DigitKey(0, keyHeight, onDigit)
                 Key(keyHeight, if (canSubmit) MaterialTheme.colorScheme.primary else glass, onSubmit) {
-                    Icon(Icons.Default.Check, contentDescription = "ثبت جواب")
+                    Icon(Icons.Default.Check, contentDescription = localText("ثبت جواب", "Submit"))
                 }
             }
         }

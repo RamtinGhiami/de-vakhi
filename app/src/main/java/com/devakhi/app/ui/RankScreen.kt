@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -64,13 +66,13 @@ private fun Avatar(name: String, avatar: Int) {
 fun RankScreen(state: AppState) {
     val player = state.player
     val scope = rememberCoroutineScope()
-    var board by remember { mutableStateOf<Board?>(null) }
+    var board by remember(player?.id) { mutableStateOf<Board?>(null) }
     var failed by remember { mutableStateOf(false) }
     var round by remember { mutableIntStateOf(0) }
     var open by remember { mutableStateOf<Profile?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(player?.id, state.history.size, round) {
+    LaunchedEffect(player?.id, state.history, round) {
         if (player == null) return@LaunchedEffect
         failed = false
         val fresh = withContext(Dispatchers.IO) {
@@ -85,7 +87,7 @@ fun RankScreen(state: AppState) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Text("رتبهٔ این هفته", style = MaterialTheme.typography.headlineSmall) }
+        item { Text(localText("رتبهٔ این هفته", "Weekly leaderboard"), style = MaterialTheme.typography.headlineSmall) }
         if (player == null) {
             item { JoinCard() }
             return@LazyColumn
@@ -93,24 +95,31 @@ fun RankScreen(state: AppState) {
         if (failed) {
             item {
                 EmptyState(
-                    "به سرور وصل نشدیم",
-                    "اینترنت رو نگاه کن و دوباره امتحان کن.",
-                    actionText = "دوباره",
+                    localText("ارتباط با سرور برقرار نشد", "Server unavailable"),
+                    localText("اتصال اینترنت را بررسی کنید.", "Check your internet connection."),
+                    actionText = localText("دوباره", "Retry"),
                     onAction = { round++ },
                 )
             }
         }
+        item {
+            TextButton(onClick = { round++ }) { Text(localText("به‌روزرسانی جدول", "Refresh leaderboard")) }
+        }
         board?.let { shown ->
+            val ranks = run {
+                val positions = mutableMapOf<Int, Int>()
+                shown.top.mapIndexed { index, row -> positions.getOrPut(row.score) { index + 1 } }
+            }
             item {
                 GlassCard(highlight = true) {
                     Text(
-                        shown.me?.let { "تو رتبهٔ ${Fa.num(it.rank)} هستی" } ?: "این هفته هنوز امتیازی نداری",
+                        shown.me?.let { localText("رتبهٔ شما  ${Fa.num(it.rank)}", "Your rank: ${Fa.num(it.rank)}") } ?: localText("هنوز امتیازی ثبت نشده است", "No points yet"),
                         style = MaterialTheme.typography.titleLarge,
                     )
-                    Text("امتیاز این هفته: ${Fa.num(shown.me?.score ?: 0)}. هفته از شنبه شروع می‌شه.")
+                    Text(localText("امتیاز این هفته: ${Fa.num(shown.me?.score ?: 0)}. آغاز هفته از شنبه است.", "This week: ${Fa.num(shown.me?.score ?: 0)} points. Starts Saturday."))
                 }
             }
-            items(shown.top, key = { it.id }) { row ->
+            itemsIndexed(shown.top, key = { _, row -> row.id }) { index, row ->
                 GlassCard(
                     highlight = row.id == player.id,
                     onClick = { scope.launch { open = withContext(Dispatchers.IO) { community.profile(row.id) } } },
@@ -120,7 +129,7 @@ fun RankScreen(state: AppState) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(Fa.num(shown.top.indexOf(row) + 1), style = MaterialTheme.typography.titleLarge)
+                        Text(Fa.num(ranks[index]), style = MaterialTheme.typography.titleLarge)
                         Avatar(row.nickname, row.avatar)
                         Text(row.nickname, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         Text(Fa.num(row.score), color = MaterialTheme.colorScheme.primary)
@@ -128,24 +137,24 @@ fun RankScreen(state: AppState) {
                 }
             }
         }
-        item { TextButton(onClick = { leaving = true }) { Text("خروج از رتبه‌بندی و پاک کردن پروفایل") } }
+        item { TextButton(onClick = { leaving = true }) { Text(localText("خروج از رتبه‌بندی و پاک کردن پروفایل", "Leave and delete profile")) } }
     }
 
     open?.let { profile ->
         SunSheet({ open = null }, profile.nickname) {
-            Text("سطح ${Fa.num(Xp.level(profile.xp))}، ${Fa.num(profile.xp)} امتیاز")
-            Text("امتیاز این هفته: ${Fa.num(profile.weekScore)}")
-            Text("بهترین هفته: ${Fa.num(profile.bestWeek)}")
-            Text("دفعه‌هایی که بیدار شده: ${Fa.num(profile.wakes)}")
+            Text(localText("سطح ${Fa.num(Xp.level(profile.xp))}، ${Fa.num(profile.xp)} امتیاز", "Level ${Fa.num(Xp.level(profile.xp))} · ${Fa.num(profile.xp)} XP"))
+            Text(localText("امتیاز این هفته: ${Fa.num(profile.weekScore)}", "This week: ${Fa.num(profile.weekScore)}"))
+            Text(localText("بهترین هفته: ${Fa.num(profile.bestWeek)}", "Best week: ${Fa.num(profile.bestWeek)}"))
+            Text(localText("تعداد بیداری موفق: ${Fa.num(profile.wakes)}", "Successful wakes: ${Fa.num(profile.wakes)}"))
         }
     }
 
     if (leaving && player != null) {
         ConfirmDialog(
-            title = "پروفایلت پاک بشه؟",
-            text = "اسم و امتیازهات از سرور پاک می‌شن و برنمی‌گردن. امتیاز داخل گوشی می‌مونه.",
-            confirm = "پاک کن",
-            dismiss = "نه، باشه",
+            title = localText("پروفایل حذف شود؟", "Delete profile?"),
+            text = localText("نام و امتیاز شما برای همیشه از سرور حذف می‌شوند. امتیاز روی دستگاه باقی می‌ماند.", "Your name and points will be deleted from the server. Local points are kept."),
+            confirm = localText("حذف", "Delete"),
+            dismiss = localText("انصراف", "Cancel"),
             onConfirm = {
                 leaving = false
                 scope.launch {
@@ -169,22 +178,22 @@ private fun JoinCard() {
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     SectionCard(
-        "عضویت",
-        summary = "فقط یه اسم مستعار لازمه. اسم، امتیاز و ساعت بیدار شدن‌های این هفته به سرور فرستاده می‌شه؛ " +
-            "اسم و امتیازت رو بقیه هم می‌بینن.",
+        localText("عضویت", "Join"),
+        summary = localText("نام مستعار، رنگ پروفایل، زمان زنگ‌های موفق این هفته، تعداد تعویق‌ها و سطح مأموریت‌ها به سرور ارسال می‌شوند. ", "Your nickname, avatar color, successful alarm times this week, snooze counts and mission levels are sent to the server. ") +
+            localText("نام، امتیاز و آمار بیداری عمومی است.", "Your nickname, score and wake statistics are public."),
     ) {
         OutlinedTextField(
             name,
             { name = it.take(20) },
             Modifier.fillMaxWidth(),
-            label = { Text("اسم مستعار") },
+            label = { Text(localText("نام مستعار", "Nickname")) },
             singleLine = true,
         )
         if (failed) {
-            Text("نشد. اسم باید ۲ تا ۲۰ حرف باشه و اینترنت وصل باشه.", color = MaterialTheme.colorScheme.error)
+            Text(localText("نام مستعار باید ۲ تا ۲۰ نویسه باشد. اتصال اینترنت را بررسی کنید.", "Use 2–20 characters and check your connection."), color = MaterialTheme.colorScheme.error)
         }
         PrimaryButton(
-            "عضو می‌شم",
+            localText("عضویت در جدول", "Join leaderboard"),
             onClick = {
                 busy = true
                 failed = false

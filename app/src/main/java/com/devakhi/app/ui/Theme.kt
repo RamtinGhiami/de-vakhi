@@ -31,19 +31,19 @@ val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_bold, FontWeight.Bold),
 )
 
-/** Graphite and steel blue: calm, with color only where it means something. */
+/** Graphite and copper blue: calm, with color only where it means something. */
 private val Dark = darkColorScheme(
-    primary = Color(0xFF9DB7E8), onPrimary = Color(0xFF0C1B36),
-    primaryContainer = Color(0xFF253552), onPrimaryContainer = Color(0xFFD9E4FB),
+    primary = Color(0xFFF2BC83), onPrimary = Color(0xFF301C0B),
+    primaryContainer = Color(0xFF52341D), onPrimaryContainer = Color(0xFFFFE4C6),
     secondary = Color(0xFFAEBBCC), onSecondary = Color(0xFF17212E),
     secondaryContainer = Color(0xFF2A3442), onSecondaryContainer = Color(0xFFDCE4EF),
     tertiary = Color(0xFF8FCBB9), onTertiary = Color(0xFF00382C),
     tertiaryContainer = Color(0xFF1D453A), onTertiaryContainer = Color(0xFFC4EBDF),
-    background = Color(0xFF0E1116), onBackground = Color(0xFFE9EBEF),
-    surface = Color(0xFF0E1116), onSurface = Color(0xFFE9EBEF),
-    surfaceVariant = Color(0xFF272D37), onSurfaceVariant = Color(0xFFB3BAC6),
+    background = Color(0xFF091421), onBackground = Color(0xFFE9EBEF),
+    surface = Color(0xFF091421), onSurface = Color(0xFFE9EBEF),
+    surfaceVariant = Color(0xFF223549), onSurfaceVariant = Color(0xFFB3BAC6),
     surfaceContainerLowest = Color(0xFF0A0C10), surfaceContainerLow = Color(0xFF12161D),
-    surfaceContainer = Color(0xFF171C24), surfaceContainerHigh = Color(0xFF1D232C),
+    surfaceContainer = Color(0xFF122334), surfaceContainerHigh = Color(0xFF1D232C),
     surfaceContainerHighest = Color(0xFF282F3A),
     outline = Color(0xFF727B8A), outlineVariant = Color(0xFF323A47),
     error = Color(0xFFFF9C93), onError = Color(0xFF4A0905),
@@ -51,14 +51,14 @@ private val Dark = darkColorScheme(
 )
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF27476F), onPrimary = Color.White,
-    primaryContainer = Color(0xFFD8E3F3), onPrimaryContainer = Color(0xFF0B1D36),
+    primary = Color(0xFF834514), onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFE2C6), onPrimaryContainer = Color(0xFF341B08),
     secondary = Color(0xFF4A5A70), onSecondary = Color.White,
     secondaryContainer = Color(0xFFE1E7EF), onSecondaryContainer = Color(0xFF17212E),
     tertiary = Color(0xFF0B6654), onTertiary = Color.White,
     tertiaryContainer = Color(0xFFCBE9DF), onTertiaryContainer = Color(0xFF002019),
-    background = Color(0xFFF5F6F8), onBackground = Color(0xFF171C24),
-    surface = Color(0xFFF5F6F8), onSurface = Color(0xFF171C24),
+    background = Color(0xFFF5F6F8), onBackground = Color(0xFF122334),
+    surface = Color(0xFFF5F6F8), onSurface = Color(0xFF122334),
     surfaceVariant = Color(0xFFE4E7EC), onSurfaceVariant = Color(0xFF4B5362),
     surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF0F2F5),
     surfaceContainer = Color(0xFFEBEDF1), surfaceContainerHigh = Color(0xFFFFFFFF),
@@ -89,26 +89,64 @@ private val Type = Typography(
 )
 
 @Composable
-fun DeVakhiTheme(mode: ThemeMode = ThemeMode.DARK, content: @Composable () -> Unit) {
+fun DeVakhiTheme(mode: ThemeMode = ThemeMode.DARK, lightHour: Int = 7, darkHour: Int = 19, english: Boolean = false, content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.SCHEDULE -> {
+            val hour = java.time.Instant.ofEpochMilli(rememberNow(mode)).atZone(java.time.ZoneId.systemDefault()).hour
+            !com.devakhi.app.core.isDayHour(hour, lightHour, darkHour)
+        }
     }
+    val fraction = androidx.compose.animation.core.animateFloatAsState(
+        if (dark) 0f else 1f, androidx.compose.animation.core.tween(450), label = "daylight",
+    ).value
+    fun mix(a: Color, b: Color) = androidx.compose.ui.graphics.lerp(a, b, fraction)
+    val scheme = (if (dark) Dark else Light).copy(
+        primary = mix(Dark.primary, Light.primary),
+        onPrimary = mix(Dark.onPrimary, Light.onPrimary),
+        background = mix(Dark.background, Light.background),
+        onBackground = mix(Dark.onBackground, Light.onBackground),
+        surface = mix(Dark.surface, Light.surface),
+        onSurface = mix(Dark.onSurface, Light.onSurface),
+        surfaceVariant = mix(Dark.surfaceVariant, Light.surfaceVariant),
+        onSurfaceVariant = mix(Dark.onSurfaceVariant, Light.onSurfaceVariant),
+        surfaceContainer = mix(Dark.surfaceContainer, Light.surfaceContainer),
+        surfaceContainerHigh = mix(Dark.surfaceContainerHigh, Light.surfaceContainerHigh),
+        surfaceContainerHighest = mix(Dark.surfaceContainerHighest, Light.surfaceContainerHighest),
+        secondary = mix(Dark.secondary, Light.secondary),
+        outline = mix(Dark.outline, Light.outline),
+    )
+    val tones = DarkDvColors.copy(
+        nightTop = mix(DarkDvColors.nightTop, LightDvColors.nightTop),
+        nightMiddle = mix(DarkDvColors.nightMiddle, LightDvColors.nightMiddle),
+        nightBottom = mix(DarkDvColors.nightBottom, LightDvColors.nightBottom),
+        dawnTop = mix(DarkDvColors.dawnTop, LightDvColors.dawnTop),
+        dawnMiddle = mix(DarkDvColors.dawnMiddle, LightDvColors.dawnMiddle),
+        dawnBottom = mix(DarkDvColors.dawnBottom, LightDvColors.dawnBottom),
+        glass = mix(DarkDvColors.glass, LightDvColors.glass),
+        glassQuiet = mix(DarkDvColors.glassQuiet, LightDvColors.glassQuiet),
+        hairline = mix(DarkDvColors.hairline, LightDvColors.hairline),
+        sunStart = mix(DarkDvColors.sunStart, LightDvColors.sunStart),
+        sunEnd = mix(DarkDvColors.sunEnd, LightDvColors.sunEnd),
+        onSun = mix(DarkDvColors.onSun, LightDvColors.onSun),
+        glow = mix(DarkDvColors.glow, LightDvColors.glow),
+        star = mix(DarkDvColors.star, LightDvColors.star),
+    )
     MaterialTheme(
-        colorScheme = if (dark) Dark else Light,
+        colorScheme = scheme,
         typography = Type,
         shapes = Shapes(
             extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(8.dp),
-            medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(14.dp),
-            extraLarge = RoundedCornerShape(20.dp),
+            medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(12.dp),
+            extraLarge = RoundedCornerShape(16.dp),
         ),
     ) {
-        // The app only speaks Persian, whatever the language of the phone.
         CompositionLocalProvider(
-            LocalLayoutDirection provides LayoutDirection.Rtl,
+            LocalLayoutDirection provides if (english) LayoutDirection.Ltr else LayoutDirection.Rtl,
             LocalDarkTheme provides dark,
-            LocalDvColors provides if (dark) DarkDvColors else LightDvColors,
+            LocalDvColors provides tones,
             content = content,
         )
     }

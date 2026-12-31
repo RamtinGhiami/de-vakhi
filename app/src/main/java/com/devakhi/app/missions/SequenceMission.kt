@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +32,7 @@ import kotlinx.coroutines.delay
 import kotlin.random.Random
 
 private val padColors = listOf(Color(0xFFFF5D5D), Color(0xFF4CD97B), Color(0xFF4C9BFF), Color(0xFFFFD34C))
-private val padNames = listOf("قرمز", "سبز", "آبی", "زرد")
+private val padNames get() = listOf(localText("قرمز", "Red"), localText("سبز", "Green"), localText("آبی", "Blue"), localText("زرد", "Yellow"))
 
 @Composable
 internal fun SequenceMission(config: MissionConfig, scope: MissionScope, room: Dp) {
@@ -86,12 +88,12 @@ internal fun SequenceMission(config: MissionConfig, scope: MissionScope, room: D
         }
     }
 
-    RoundHeader("دور", solved, config.count)
+    RoundHeader(localText("دور", "Round"), solved, config.count)
     Hint(
         when {
-            failed -> "قاطی شد! یه ترتیب تازه ببین"
-            showing -> "خوب نگاه کن"
-            else -> "حالا تو بزن، ${Fa.num(sequence.size - reached)} تا مونده"
+            failed -> localText("قاطی شد! یه ترتیب تازه ببین", "Try a new sequence")
+            showing -> localText("خوب نگاه کن", "Watch closely")
+            else -> localText("حالا تو بزن، ${Fa.num(sequence.size - reached)} تا مونده", "Your turn. Remaining: ${Fa.num(sequence.size - reached)}")
         },
         warning = failed,
     )
@@ -114,7 +116,7 @@ internal fun SequenceMission(config: MissionConfig, scope: MissionScope, room: D
                         color = color,
                         modifier = Modifier.weight(1f).aspectRatio(1f).semantics {
                             contentDescription = padNames[pad]
-                            stateDescription = if (lit == pad) "روشن" else "خاموش"
+                            stateDescription = if (lit == pad) localText("روشن", "On") else localText("خاموش", "Off")
                         },
                     ) {}
                 }

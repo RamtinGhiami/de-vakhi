@@ -16,10 +16,10 @@ object Fa {
     )
     private val shortNames = mapOf(6 to "ش", 7 to "ی", 1 to "د", 2 to "س", 3 to "چ", 4 to "پ", 5 to "ج")
 
-    fun dayName(iso: Int): String = names.getValue(iso)
-    fun dayShort(iso: Int): String = shortNames.getValue(iso)
+    fun dayName(iso: Int): String = localText(names.getValue(iso), java.time.DayOfWeek.of(iso).getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH))
+    fun dayShort(iso: Int): String = localText(shortNames.getValue(iso), java.time.DayOfWeek.of(iso).getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH).take(2))
 
-    fun digits(text: String): String = buildString {
+    fun digits(text: String): String = if (Store.state.value.settings.english) text else buildString {
         text.forEach { append(if (it in '0'..'9') '۰' + (it - '0') else it) }
     }
 
@@ -41,12 +41,12 @@ object Fa {
     }
 
     fun days(days: Set<Int>): String = when {
-        days.isEmpty() -> "یک‌بار"
-        days.size == 7 -> "هر روز"
-        days == setOf(6, 7, 1, 2, 3) -> "شنبه تا چهارشنبه"
-        days == setOf(4, 5) -> "پنجشنبه و جمعه"
+        days.isEmpty() -> localText("یک‌بار", "Once")
+        days.size == 7 -> localText("هر روز", "Every day")
+        days == setOf(6, 7, 1, 2, 3) -> localText("شنبه تا چهارشنبه", "Sat–Wed")
+        days == setOf(4, 5) -> localText("پنجشنبه و جمعه", "Thu and Fri")
         days.size == 1 -> dayName(days.first())
-        else -> week.filter { it in days }.joinToString("، ") { dayName(it) }
+        else -> week.filter { it in days }.joinToString(localText("، ", ", ")) { dayName(it) }
     }
 
     /** For example "۷ ساعت و ۲۰ دقیقه"; the minutes are rounded up. */
@@ -55,6 +55,10 @@ object Fa {
         val d = total / 1440
         val h = total % 1440 / 60
         val m = total % 60
+        if (Store.state.value.settings.english) return listOfNotNull(
+            if (d > 0) "${d}d" else null, if (h > 0) "${h}h" else null,
+            if (m > 0 && d == 0) "${m}m" else null,
+        ).joinToString(" ").ifEmpty { "under a minute" }
         val parts = listOfNotNull(
             if (d > 0) "${num(d)} روز" else null,
             if (h > 0) "${num(h)} ساعت" else null,
@@ -65,7 +69,7 @@ object Fa {
 
     /** A date in the Persian calendar. [pattern] is an ICU pattern such as "EEEE d MMMM". */
     fun date(epochMillis: Long, pattern: String = "EEEE d MMMM"): String {
-        val format = SimpleDateFormat(pattern, ULocale("fa_IR@calendar=persian"))
+        val format = SimpleDateFormat(pattern, ULocale(localText("fa_IR@calendar=persian", "en@calendar=persian")))
         format.timeZone = TimeZone.getTimeZone(ZoneId.systemDefault().id)
         return digits(format.format(Date(epochMillis)))
     }

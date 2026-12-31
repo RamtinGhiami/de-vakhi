@@ -1,5 +1,7 @@
 package com.devakhi.app.missions
 
+import com.devakhi.app.core.localText
+
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,15 +22,17 @@ class MissionScope(
 )
 
 fun MissionType.title(): String = when (this) {
-    MissionType.MATH -> "پازل ریاضی"
-    MissionType.MEMORY -> "حافظه"
-    MissionType.ORDER -> "ترتیب اعداد"
-    MissionType.TYPING -> "تایپ جمله"
-    MissionType.STEPS -> "راه رفتن"
-    MissionType.SHAKE -> "تکون دادن گوشی"
-    MissionType.SQUAT -> "بشین‌پاشو"
-    MissionType.BARCODE -> "اسکن بارکد"
-    MissionType.SEQUENCE -> "ترتیب رنگ‌ها"
-    MissionType.LIGHT -> "روشن کردن چراغ"
-    MissionType.PHOTO -> "عکس از جای مشخص"
+    MissionType.MATH -> localText("پازل ریاضی", "Math")
+    MissionType.MEMORY -> localText("حافظه", "Memory")
+    MissionType.ORDER -> localText("ترتیب اعداد", "Number order")
+    MissionType.TYPING -> localText("تایپ جمله", "Typing")
+    MissionType.STEPS -> localText("راه رفتن", "Walking")
+    MissionType.SHAKE -> localText("تکون دادن گوشی", "Shake")
+    MissionType.PUSH_UP -> localText("شنا با دوربین", "Camera push-ups")
+    MissionType.CAMERA_SQUAT -> localText("اسکات با دوربین", "Camera squats")
+    MissionType.SQUAT -> localText("بشین‌پاشو", "Sensor squats")
+    MissionType.BARCODE -> localText("اسکن بارکد", "Barcode")
+    MissionType.SEQUENCE -> localText("ترتیب رنگ‌ها", "Color sequence")
+    MissionType.LIGHT -> localText("روشن کردن چراغ", "Light")
+    MissionType.PHOTO -> localText("عکس از جای مشخص", "Photo match")
 }

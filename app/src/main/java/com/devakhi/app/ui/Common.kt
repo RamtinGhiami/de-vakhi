@@ -1,5 +1,7 @@
 package com.devakhi.app.ui
 
+import com.devakhi.app.core.localText
+
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -74,7 +76,7 @@ internal fun rememberNow(key: Any?): Long {
 /** For example «۷ ساعت و ۲۰ دقیقهٔ دیگه». */
 internal fun remaining(millis: Long): String {
     val text = Fa.duration(millis)
-    return if (text.endsWith("ه")) "${text}\u0654 دیگه" else "$text دیگه"
+    return if (text.endsWith("ه")) localText("${text}\u0654 دیگه", "In ${text}") else localText("$text دیگه", "In $text")
 }
 
 internal fun clock(at: Long): String {
@@ -89,11 +91,11 @@ internal fun dayWord(at: Long, now: Long): String {
     val distance = ChronoUnit.DAYS.between(Instant.ofEpochMilli(now).atZone(zone).toLocalDate(), day)
     val name = Fa.dayName(day.dayOfWeek.value)
     return when {
-        distance <= 0L -> "امروز"
-        distance == 1L -> "فردا"
+        distance <= 0L -> localText("امروز", "Today")
+        distance == 1L -> localText("فردا", "Tomorrow")
         // A one-time date can be months away.
         distance >= 14L -> Fa.date(at)
-        distance >= 7L -> "$name هفتهٔ بعد"
+        distance >= 7L -> localText("$name هفتهٔ بعد", "Next $name")
         else -> name
     }
 }
@@ -101,10 +103,10 @@ internal fun dayWord(at: Long, now: Long): String {
 /** What to say after an alarm was saved or turned on. Call it after the engine has scheduled it. */
 internal fun armedMessage(id: Int): String {
     val state = Store.state.value
-    if (state.settings.pauseUntil > System.currentTimeMillis()) return "ذخیره شد؛ ولی فعلاً همهٔ زنگ‌ها متوقفن"
+    if (state.settings.pauseUntil > System.currentTimeMillis()) return localText("ذخیره شد؛ ولی فعلاً همهٔ زنگ‌ها متوقفن", "Saved. Alarms are paused")
     val at = state.alarms.firstOrNull { it.id == id }?.armedAt ?: 0
-    if (at == 0L) return "ذخیره شد"
-    return "زنگ برای ${remaining(at - System.currentTimeMillis())} تنظیم شد"
+    if (at == 0L) return localText("ذخیره شد", "Saved")
+    return localText("زنگ برای ${remaining(at - System.currentTimeMillis())} تنظیم شد", "Alarm set. ${remaining(at - System.currentTimeMillis())}")
 }
 
 @Composable
