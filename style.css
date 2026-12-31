@@ -7,7 +7,7 @@ a,button{color:inherit;text-decoration:none;cursor:pointer;background:none;borde
 a:hover,button:hover{color:var(--gold)}
 .land{background:url(dawn.svg) center/100% 100% no-repeat}
 header,footer,.hero,.wrap{width:min(1140px,88%);margin:auto}
-header,footer,.brand,nav,.hero,.actions,.btn,.tabs,.challenge{display:flex;align-items:center}
+header,footer,.brand,nav,.hero,.actions,.btn,.tabs{display:flex;align-items:center}
 header,footer{height:94px;gap:32px;border-bottom:1px solid var(--border)}
 .brand{font-size:27px;font-weight:bold;gap:10px}
 .brand img{border-radius:28%}
@@ -42,7 +42,8 @@ h2{font-size:clamp(30px,3vw,46px);margin-bottom:30px}
 .grid article:hover{transform:translateY(-8px);border-color:#ffbf7e66;background:#13263a}
 b{font-size:21px}
 h3{margin:10px 0;font-size:25px}
-.challenge{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;align-items:center;background:radial-gradient(ellipse at 80% 40%,#203752,transparent 58%)}
+.challenge{width:100%;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 70% 80% at 72% 42%,#1b334866,transparent 70%)}
+.challenge-inner{width:min(1140px,88%);margin:auto;padding:90px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:36px;align-items:center}
 .challenge-copy{display:flex;flex-direction:column;justify-content:center;max-width:560px}
 .challenge h2{margin:14px 0 12px}
 .challenge-copy p{max-width:none}
@@ -51,7 +52,7 @@ h3{margin:10px 0;font-size:25px}
 .pick[aria-selected=true]{background:#314354;border-color:#ffbf7e88;color:#ffd29e}
 .pick:hover{transform:translateY(-2px)}
 .challenge .btn{margin-top:18px;align-self:flex-start;width:auto}
-.board{width:100%;padding:26px 22px 24px;border:1px solid #ffffff33;border-radius:28px;background:linear-gradient(180deg,#102033,#0a1624);box-shadow:0 24px 50px #03101f66}
+.board{width:100%;padding:26px 22px 24px;border:1px solid #ffffff33;border-radius:28px;background:linear-gradient(180deg,#102033,#0a1624)}
 .board-top{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:bold}
 .board-top img{border-radius:28%}
 .board-kicker{color:#ffd39e;font-size:14px}
@@ -115,7 +116,7 @@ h2{font-size:clamp(26px,7vw,34px);margin-bottom:18px}
 h3{margin:0;font-size:22px}
 .picks{display:grid;grid-template-columns:1fr;gap:8px;margin:18px 0 0}
 .pick{width:100%;min-height:44px}
-.challenge{grid-template-columns:1fr;gap:22px}
+.challenge-inner{width:min(1140px,92%);padding:48px 0;grid-template-columns:1fr;gap:22px}
 .challenge-copy{max-width:none}
 .challenge .btn{align-self:stretch;width:100%}
 .board{width:100%;padding:22px 18px}
